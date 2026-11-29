@@ -129,6 +129,7 @@ All tunables live in two places:
 | `SESSION_FOLDER` | `session` | Session folder under `./storage` |
 | `DATABASE_PATH` | `./database/main` | Database directory |
 | `ASSET_MENU` / `ASSET_THUMB` | *(auto)* | Menu image / thumbnail (local path or URL) |
+| `MENU_BANNER_STYLE` | `photo` | `.menu` banner look: `photo` (image in the header) or `preview` (link-preview card). Either way the banner and buttons ship as one message |
 | `CHANNEL_ID` / `CHANNEL_NAME` / `CHANNEL_LINK` | — | Newsletter preview on menu & help |
 | `MESSAGES_SILENT` | `false` | Silent-mode default |
 | `NODE_ENV` | `production` | `development` enables extra debug logging + hot reload of plugins |

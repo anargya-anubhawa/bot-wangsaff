@@ -137,6 +137,51 @@ await test("menu interactive carries biz native_flow nodes", async () => {
   assert.ok(bot, "private chat needs a bot node");
 });
 
+/* 2d. menu is ONE message — banner + body + buttons together (no duplicate) */
+await test("menu sends banner + buttons as a single message", async () => {
+  const { sock, sent } = makeSock();
+  sock.prepareMedia = async () => ({ imageMessage: { url: "https://example.com/x.jpg" } });
+  await messageHandler(rawMsg(".menu"), sock);
+
+  assert.strictEqual(sent.length, 1, `expected exactly one send, got ${sent.length}`);
+  const inner = sent[0].relayed?.viewOnceMessage?.message;
+  assert.ok(inner?.interactiveMessage, "the single send must be the interactive message");
+
+  const header = inner.interactiveMessage.header;
+  assert.strictEqual(header.hasMediaAttachment, true, "banner image must be in the header");
+  assert.ok(header.imageMessage, "header must carry the banner imageMessage");
+
+  const body = inner.interactiveMessage.body?.text || "";
+  assert.ok(body.length > 40, "menu body must be inside the same message");
+  const names = inner.interactiveMessage.nativeFlowMessage.buttons.map((b) => b.name);
+  assert.deepStrictEqual(names, ["single_select", "quick_reply"]);
+});
+
+/* 2e. MENU_BANNER_STYLE=preview prepends the link and drops the header image */
+await test("menu preview style keeps one message and leads with the link", async () => {
+  const config = (await import("../config.js")).default;
+  const previous = config.ui.menuBannerStyle;
+  config.ui.menuBannerStyle = "preview";
+  config.channel.link = "https://example.test/channel";
+  try {
+    const { sock, sent } = makeSock();
+    sock.prepareMedia = async () => ({ imageMessage: { url: "https://example.com/x.jpg" } });
+    await messageHandler(rawMsg(".menu"), sock);
+
+    assert.strictEqual(sent.length, 1, `preview style must still be one send, got ${sent.length}`);
+    const inner = sent[0].relayed?.viewOnceMessage?.message;
+    assert.ok(inner?.interactiveMessage, "preview menu must be the interactive message");
+    const body = inner.interactiveMessage.body?.text || "";
+    assert.ok(body.startsWith("https://example.test/channel"), `preview body should lead with the link: ${body.slice(0, 60)}`);
+    assert.strictEqual(inner.interactiveMessage.header.hasMediaAttachment, false, "preview must not duplicate the image in the header");
+    const names = inner.interactiveMessage.nativeFlowMessage.buttons.map((b) => b.name);
+    assert.deepStrictEqual(names, ["single_select", "quick_reply"]);
+  } finally {
+    config.ui.menuBannerStyle = previous;
+    config.channel.link = "";
+  }
+});
+
 /* 3. unknown command -> suggestion */
 await test("unknown command hint", async () => {
   const { sock, sent } = makeSock();

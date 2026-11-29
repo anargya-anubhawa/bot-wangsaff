@@ -1,12 +1,15 @@
 /**
  * VEA — /menu  (alias: /help, /m)
  *
- * Main menu. Renders one image bubble carrying a single `single_select`
- * category list (the usual style) via relayMessage — upstream Baileys v7 has
- * no sendMessage interactive support. Tapping a category row dispatches the
- * category command (`.allmenu <category>`), which opens that category's
- * command list. Falls back to a plain image/text caption if the interactive
- * send fails.
+ * Main menu, sent as ONE interactive message: the banner image (or a
+ * link-preview card) in the header, the menu body beneath it and a single
+ * `single_select` category list plus a "Show All Menu" quick reply. Upstream
+ * Baileys v7 has no interactive `sendMessage` support, so it is relayed with
+ * `relayMessage`. Tapping a category row dispatches `.allmenu <category>`.
+ *
+ * `MENU_BANNER_STYLE` (`.env`) chooses the banner look — `photo` (default)
+ * renders the image as the header, `preview` renders a link-preview card. Both
+ * stay inside the same message as the buttons.
  */
 import { getCaseCount, getCasesByCategory } from "../../case/index.js";
 import { getCategories, getCommandsByCategory } from "../../lib/plugins.js";
@@ -94,14 +97,61 @@ async function handler(m, { sock, config, db, uptime }) {
     if (replied) bannerImage = replied;
   }
 
-  /* message 1 — body as a WhatsApp-style link preview card (banner thumbnail,
-     title, description) whose link opens the channel URL from `.env`. */
-  await sendLinkPreview(sock, m, {
-    text: body,
-    title: config.bot?.name || "VEA",
-    description: config.channel?.name || "",
-    thumbnail: bannerImage,
-  });
+  /* ONE message: banner + menu body + category buttons, never two bubbles.
+     MENU_BANNER_STYLE picks how the banner looks:
+       photo   → the image is the interactive header (a normal photo bubble)
+       preview → the link leads the body so WhatsApp paints a link-preview card */
+  const style = config.ui?.menuBannerStyle === "preview" ? "preview" : "photo";
+  await sendMenu(m, { sock, config, bannerImage, style, body, rows, prefix });
+}
+
+/**
+ * Send the menu as a single interactive message.
+ *
+ * Falls back, in order, to: a photo caption, then a link-preview card, then a
+ * plain text reply — always ONE delivery, so the chat never gets a duplicate.
+ */
+async function sendMenu(m, { sock, config, bannerImage, style, body, rows, prefix }) {
+  const botName = config.bot?.name || "VEA";
+  const footer = `${botName} by ${config.owner?.name || "Owner"}`;
+
+  /* `preview` style prepends the link and lets WhatsApp render the card.
+     Fall back to the website when no channel link is configured, otherwise
+     the preview would silently render as a plain bubble. */
+  const link = config.channel?.link || config.info?.website || config.bot?.website || "";
+  const bodyText = style === "preview" && link ? `${link}\n${body}` : body;
+
+  const buttons = [
+    {
+      name: "single_select",
+      buttonParamsJson: JSON.stringify({
+        title: "Select Menu",
+        sections: [{ title: "Categories", rows }],
+      }),
+    },
+    {
+      name: "quick_reply",
+      buttonParamsJson: JSON.stringify({
+        display_text: "Show All Menu",
+        id: `${prefix}allmenu`,
+      }),
+    },
+  ];
+
+  const header = { title: "", subtitle: "", hasMediaAttachment: false };
+  /* `preview` style lets WhatsApp paint the card from the link itself, so the
+     image must NOT also sit in the header (that would duplicate it). */
+  if (bannerImage && style !== "preview") {
+    try {
+      const media = await sock.prepareMedia({ image: bannerImage });
+      if (media?.imageMessage) {
+        header.hasMediaAttachment = true;
+        header.imageMessage = media.imageMessage;
+      }
+    } catch (error) {
+      logger.warn(`menu banner upload failed: ${error?.message || error}`);
+    }
+  }
 
   try {
     await sock.relayMessage(
@@ -111,47 +161,45 @@ async function handler(m, { sock, config, db, uptime }) {
           message: {
             messageContextInfo: interactiveContextInfo(),
             interactiveMessage: {
-              header: {
-                title: "",
-                subtitle: "",
-                hasMediaAttachment: false,
-              },
-              body: { text: `*Select a category below to view available commands.*` },
-              footer: { text: `${config.bot?.name || "VEA"} by ${config.owner?.name || "Owner"}` },
-              contextInfo: {
-                ...saluranCtx(),
-                mentionedJid: [m.sender],
-              },
-              nativeFlowMessage: {
-                buttons: [
-                  {
-                    name: "single_select",
-                    buttonParamsJson: JSON.stringify({
-                      title: "Select Menu",
-                      sections: [{ title: "Categories", rows }],
-                    }),
-                  },
-                  {
-                    name: "quick_reply",
-                    buttonParamsJson: JSON.stringify({
-                      display_text: "Show All Menu",
-                      id: `${prefix}allmenu`,
-                    }),
-                  },
-                ],
-              },
+              header,
+              body: { text: bodyText },
+              footer: { text: footer },
+              contextInfo: { ...saluranCtx(), mentionedJid: [m.sender] },
+              nativeFlowMessage: { buttons },
             },
           },
         },
       },
       { quoted: m.raw, additionalNodes: interactiveRelayNodes(m.chat) },
     );
+    return true;
   } catch (error) {
-    /* interactive send failed — fall back to plain image/text caption. If the
-       banner already carried the body above, only the buttonless text remains. */
-    logger.warn(`[FALLBACK] using legacy menu: ${error.message}`);
-    await m.reply(body, { keep: true });
+    logger.warn(`[FALLBACK] interactive menu failed: ${error?.message || error}`);
   }
+
+  /* Fallback A — a normal photo message carrying the menu as its caption. */
+  if (bannerImage && typeof sock.sendMessage === "function") {
+    try {
+      await sock.sendMessage(
+        m.chat,
+        { image: bannerImage, caption: body, mentions: [m.sender] },
+        { quoted: m.raw },
+      );
+      return true;
+    } catch (error) {
+      logger.warn(`[FALLBACK] photo menu failed: ${error?.message || error}`);
+    }
+  }
+
+  /* Fallback B — the link-preview card, then a plain reply. */
+  const sent = await sendLinkPreview(sock, m, {
+    text: body,
+    title: botName,
+    description: config.channel?.name || "",
+    thumbnail: bannerImage,
+  });
+  if (!sent) await m.reply(body, { keep: true });
+  return true;
 }
 
 export { pluginConfig as config, handler };

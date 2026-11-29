@@ -112,6 +112,18 @@ const config = {
     menuVariant: 2,
     allmenuVariant: 2,
     sendMenuAudio: false,
+    /**
+     * How `.menu` shows its banner:
+     *   "photo"   → the banner image is sent as a normal photo message whose
+     *               caption is the menu (default)
+     *   "preview" → the menu is sent as a WhatsApp link-preview card
+     *               (`extendedTextMessage`, thumbnail + title + description)
+     */
+    menuBannerStyle: ["photo", "preview"].includes(
+      String(env("MENU_BANNER_STYLE", "photo")).toLowerCase(),
+    )
+      ? String(env("MENU_BANNER_STYLE", "photo")).toLowerCase()
+      : "photo",
     /** Show a category emoji in front of `.menu` category rows. */
     menuCategoryIcons: env("MENU_CATEGORY_ICONS", "false") === "true",
   },
