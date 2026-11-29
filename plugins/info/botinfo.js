@@ -44,7 +44,7 @@ async function handler(m, { sock, db, uptime, config }) {
     `🤖 *${config.bot?.name || "VEA"}*\n\n` +
     `╭┈┈⬡「 ℹ️ *info* 」\n` +
     `┃ ◦ Name      : *${config.bot?.name || "VEA"}*\n` +
-    `┃ ◦ Version   : *${config.bot?.version || "1.0.0"}*\n` +
+    `┃ ◦ Version   : *${config.bot?.version || "2.0.0"}*\n` +
     `┃ ◦ Developer : *${config.bot?.developer || "VEA Developer"}*\n` +
     `┃ ◦ Owner     : *${config.owner?.name || "GeneticID"}*\n` +
     `┃ ◦ Library   : \`@whiskeysockets/baileys\`\n` +

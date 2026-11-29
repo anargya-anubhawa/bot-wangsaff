@@ -144,7 +144,7 @@ async function boot({ showBanner = true } = {}) {
   if (showBanner) {
     banner({
       name: config.bot?.name || "VEA",
-      version: config.bot?.version || "1.0.0",
+      version: config.bot?.version || "2.0.0",
       mode: config.mode || "public",
       owner: config.owner?.name || "Owner",
     });

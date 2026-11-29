@@ -1,6 +1,6 @@
 {
   "name": "vea",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "VEA — a modular WhatsApp bot (Baileys multi-device) with plugins, native flows and group tooling",
   "license": "ISC",
   "author": "anargya prima anubhawa",

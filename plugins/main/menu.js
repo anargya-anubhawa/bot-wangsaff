@@ -71,7 +71,7 @@ async function handler(m, { sock, config, db, uptime }) {
     `┃ ${toSmallCaps("Name")}    : ${m.pushName || "User"}`,
     `┃ ${toSmallCaps("Role")}    : ${role}`,
     `┃ ${toSmallCaps("Bot")}     : ${config.bot?.name || "VEA"}`,
-    `┃ ${toSmallCaps("Version")} : ${config.bot?.version || "1.0.0"}`,
+    `┃ ${toSmallCaps("Version")} : ${config.bot?.version || "2.0.0"}`,
     `┃ ${toSmallCaps("Mode")}    : ${(config.mode || "public").toUpperCase()}`,
     `┃ ${toSmallCaps("Uptime")}  : ${formatUptime(uptime)}`,
     `┃ ${toSmallCaps("Features")}: ${totalFeatures}`,
