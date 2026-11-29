@@ -1150,7 +1150,7 @@ await test("nsfw local classifier handles animated media (frame sampling)", asyn
   const ffmpeg = (await import("fluent-ffmpeg")).default;
   const ffmpegInstaller = (await import("@ffmpeg-installer/ffmpeg")).default;
   ffmpeg.setFfmpegPath(ffmpegInstaller.path);
-  const out = path.join(os.tmpdir(), `gxid-feat-gif-${Date.now()}.gif`);
+  const out = path.join(os.tmpdir(), `vea-feat-gif-${Date.now()}.gif`);
   await new Promise((resolve, reject) => {
     ffmpeg()
       .input("color=c=gray:s=64x64:d=1")

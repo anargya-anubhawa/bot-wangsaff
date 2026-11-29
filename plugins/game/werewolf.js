@@ -37,7 +37,7 @@ let thumbDay = null;
 let thumbWin = null;
 
 try {
-  const assetsPath = path.join(process.cwd(), "assets", "images");
+  const assetsPath = path.join(process.cwd(), "assets", "image");
   if (fs.existsSync(path.join(assetsPath, "VEA-games.jpg"))) {
     thumbWW = fs.readFileSync(path.join(assetsPath, "VEA-games.jpg"));
   }

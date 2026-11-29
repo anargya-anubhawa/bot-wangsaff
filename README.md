@@ -1,83 +1,95 @@
 # VEA
 
-A modular WhatsApp bot built on [Baileys](https://github.com/Whiskeysockets/Baileys) (Multi-Device).
-VEA follows a plugin + case architecture with a group-scoped notes system,
-group management, media/sticker utilities, BMKG earthquake info and an inline
-chess game.
+A modular WhatsApp bot built on [Baileys](https://github.com/Whiskeysockets/Baileys)
+(**multi-device**). VEA uses a **plugin + case** architecture with group-scoped
+notes, group management, sticker/media tooling, an inline chess and RPG game
+suite, downloadable media, local PDF ⇄ document conversion, BMKG earthquake info
+and an optional WhatsApp ⇄ Minecraft (XMPP) bridge.
+
+Pure ESM, no build step, no linter — Node's test runner is the whole toolchain.
 
 ---
 
 ## Table of Contents
 
-- [Features](#features)
+- [Highlights](#highlights)
 - [Requirements](#requirements)
 - [Installation](#installation)
 - [Configuration](#configuration)
 - [Authentication](#authentication)
 - [Run the Bot](#run-the-bot)
-- [Minecraft bridge (XMPP)](#minecraft-bridge-xmpp)
-- [Document → PDF (`/pdf`)](#document--pdf-pdf)
-- [PDF → document (`/unpdf`)](#pdf--document-unpdf)
-- [Group links & shared features](#group-links--shared-features)
-- [View-once reader (`.rvo`)](#view-once-reader-rvo)
-- [Management panel notices (bot aktif / shutting down)](#management-panel-notices-bot-aktif--shutting-down)
+- [Testing](#testing)
+- [Commands](#commands)
 - [Plugin System](#plugin-system)
 - [Creating a Plugin](#creating-a-plugin)
-- [Commands](#commands)
+- [Silent mode](#silent-mode)
+- [Group links & shared features](#group-links--shared-features)
+- [Minecraft bridge (XMPP)](#minecraft-bridge-xmpp)
+- [Document ⇄ PDF](#document--pdf)
+- [Altheora (document delivery)](#altheora-document-delivery)
+- [View-once reader (`.rvo`)](#view-once-reader-rvo)
+- [Management panel notices](#management-panel-notices)
 - [Database](#database)
 - [Troubleshooting](#troubleshooting)
 - [Project Structure](#project-structure)
+- [Security notes](#security-notes)
+- [License](#license)
 
 ---
 
-## Features
+## Highlights
 
-| Area | Commands |
+| Area | What you get |
 | --- | --- |
-| **Main** | `menu`, `help`, `allmenu` |
-| **Group** | `tagall`, `hidetag`, `tagadmin`, `groupinfo`, `linkgc`, `revoke`, `setname`, `setdesc`, `open`, `close`, `promote`, `demote`, `kick`, `add` |
-| **Notes** | `addnote`, `notes`, `delnote`, `#name` (lookup) |
-| **Sticker** | `sticker`/`s`, `toimage` |
-| **Media** | `tomp3` |
-| **Utility** | `tts`, `translate`, `qr`, `calculator`, `shorten`, `pdf`, `unpdf`, `rvo` (view once) |
-| **Search / Info** | `search`, `ping`, `botinfo`, `stats`, `owner`, `gempa` (BMKG) |
-| **Game** | `catur`/`chess` (inline) |
-| **Owner** | `mode`, `prefix`, `ban`, `unban` |
-| **Group setup** | `registergroup`, `unregistergroup`, `regcontrol`, `link`, `unlink`, `links`, `listreg`, `log` (panel & scope) |
-| **Schedule** | `schedule`, `schedules`, `unschedule`, `settimezone` |
+| **Dispatch** | Multi-prefix parsing, permission gates (owner / admin / group / private / bot-admin), per-command cooldowns, anti-spam, `public`/`self` modes. |
+| **Groups** | Member & admin management, welcome/goodbye, anti-link / anti-virtex / anti-NSFW / anti-bot guards, group registry with log panels. |
+| **Notes & filters** | Group-scoped notes (`#name` lookup) and auto-reply filters with regex and per-filter cooldowns. |
+| **Media** | Stickers (image/video/animated, with sound), sticker→image, video→audio, HD upscaling, view-once recovery, deleted-message recovery. |
+| **Downloads** | YouTube (`play`, `ytdl`, `yts`), TikTok, Instagram, generic video/music. |
+| **Documents** | Local **document → PDF** and **PDF → DOCX/TXT/MD/HTML/RTF/PNG/JPG** — nothing is uploaded. |
+| **Games** | Inline chess, tic-tac-toe, snakes & ladders, werewolf, Minecraft-themed adventure, and ~40 quiz families. |
+| **Ops** | Built-in supervisor, single-instance lock, hot reload, live control console, in-chat stats, self-update from GitHub. |
+| **Extras** | WhatsApp ⇄ Minecraft XMPP bridge, BMKG earthquake info, scheduled messages, federation between bot instances. |
 
 Core mechanics:
 
-- Multi-prefix command parsing (default `.`, plus custom prefixes).
-- Permission system: owner / admin / group / private / bot-admin.
-- Per-command cooldowns, anti-spam, bot mode (`public`/`self`).
-- Channel/newsletter preview on menu & help messages.
-- `#note` lookup is intercepted before command parsing.
-- Errors are logged to the console (with stack traces) but never exposed to users.
+- Command parsing supports a set of prefixes (`.` by default, owner-managed).
+- Every reply is funnelled through a single response transformer, so
+  **silent mode** (`.silent off|on|super`) works for all commands without any
+  plugin changes.
+- Handler errors are logged with a stack trace and the user only ever sees the
+  generic template from `lib/error.js` — internals never leak into a chat.
+- `#note` lookups are intercepted before command parsing.
 
 ---
 
 ## Requirements
 
-- **Node.js ≥ 22** (uses the built-in `process.loadEnvFile`)
-- npm (or pnpm/yarn)
-- No system `ffmpeg` required — the bundled `@ffmpeg-installer/ffmpeg` is used.
+- **Node.js ≥ 22** — the bot uses the built-in `process.loadEnvFile`.
+- npm (or pnpm/yarn).
+- **No system `ffmpeg` needed** — the bundled `@ffmpeg-installer/ffmpeg` is used.
+- Optional: **LibreOffice** (`soffice`) on `PATH` for Office-file → PDF
+  conversion. Auto-detected, never installed; images and text still convert
+  without it.
 
 ---
 
 ## Installation
 
 ```bash
-git clone <your-repo-url> VEA
+git clone https://github.com/anargya-anubhawa/bot-wangsaff.git VEA
 cd VEA
 npm install
 ```
 
-Copy the example environment file and adjust it:
+Create your environment file:
 
 ```bash
 cp .env.example .env      # Windows: copy .env.example .env
 ```
+
+Then edit `.env` — at minimum set `OWNER_NUMBER` and your login method (see
+[Authentication](#authentication)).
 
 ---
 
@@ -85,40 +97,55 @@ cp .env.example .env      # Windows: copy .env.example .env
 
 All tunables live in two places:
 
-1. **`.env`** — secrets and per-deployment values (see `.env.example`).
-2. **`config.js`** — structural defaults, messages, feature toggles.
+1. **`.env`** — secrets and per-deployment values. **Never committed.**
+2. **`config.js`** — structural defaults, messages and feature toggles.
 
-Key environment variables:
+`.env` is read by `lib/env.js`, which **must remain the first import in
+`index.js`**, because `config.js` reads `process.env` at module-evaluation time.
+
+### Key environment variables
 
 | Variable | Default | Description |
 | --- | --- | --- |
 | `BOT_NAME` | `VEA` | Bot display name |
 | `OWNER_NAME` | `Owner` | Owner display name |
-| `OWNER_NUMBER` | — | Comma-separated owner numbers (digits only) |
+| `OWNER_NUMBER` | — | Comma-separated owner numbers (digits only, country code) |
 | `USE_PAIRING_CODE` | `true` | `true` = pairing code, `false` = QR |
-| `PAIRING_NUMBER` | — | Number used for the pairing code |
+| `PAIRING_NUMBER` | — | Number used to request the pairing code (falls back to `BOT_NUMBER`) |
+| `PAIRING_CODE` | — | Optional fixed 8-char pairing code |
+| `PRINT_QR` | `true` | Print the QR in the terminal when not pairing |
 | `BOT_MODE` | `public` | `public` or `self` |
 | `PREFIX` | `.` | Default command prefix |
-| `CHANNEL_ID` | — | Newsletter JID for the channel tag (empty = disabled) |
-| `CHANNEL_NAME` | `VEA Channel` | Newsletter name |
-| `CHANNEL_LINK` | — | Newsletter link |
-| `ASSET_MENU` | `./media/menu.png` | Menu image (path or URL) |
-| `ASSET_THUMB` | `./media/thumb.png` | Thumbnail (path or URL) |
-| `DATABASE_PATH` | `./database/main` | Database directory |
 | `SESSION_FOLDER` | `session` | Session folder under `./storage` |
-| `NODE_ENV` | `production` | `development` enables extra debug logging |
-| `MESSAGES_SILENT` | `false` | Silent mode default (suppress gate/refusal notices) |
-| `APIKEY_*` | — | Third-party API keys (see below) |
-| `TELEGRAM_BOT_TOKEN` | — | Telegram bot token (`.telestick`) |
+| `DATABASE_PATH` | `./database/main` | Database directory |
+| `ASSET_MENU` / `ASSET_THUMB` | *(auto)* | Menu image / thumbnail (local path or URL) |
+| `CHANNEL_ID` / `CHANNEL_NAME` / `CHANNEL_LINK` | — | Newsletter preview on menu & help |
+| `MESSAGES_SILENT` | `false` | Silent-mode default |
+| `NODE_ENV` | `production` | `development` enables extra debug logging + hot reload of plugins |
+| `GITHUB_REPO` | — | `.update` / `.checkupdate` source (`owner/repo`, `owner/repo#branch`, or full URL) |
+| `GITHUB_BRANCH` | — | Branch/tag/sha override |
+| `GITHUB_TOKEN` | — | PAT for private repos / rate limits |
+| `UPDATE_AUTO_RESTART` | `false` | Restart right after `.update` applies |
+| `VEA_SUPERVISE` | auto | `1` forces the built-in supervisor on, `0` disables it |
+| `VEA_LOCK_FILE` | `storage/vea.lock` | Override the single-instance lock path |
+| `NO_CONSOLE` | — | `1` disables the control socket |
+| `CONSOLE_PIPE` | — | Custom control socket path |
+| `LIBREOFFICE_PATH` | *(auto)* | Explicit path to the `soffice` binary |
+| `PDF_MAX_SIZE_MB` | `25` | Maximum accepted PDF-conversion input size |
+| `PDF_TIMEOUT_MS` | `90000` | Conversion timeout |
+| `PDF_JOB_TTL_SECONDS` | `900` | How long a PDF→format picker stays valid |
+| `PDF_JOB_MAX` | `50` | Pending conversions kept in memory |
+
+See `.env.example` for the full, commented list — including the XMPP, silent
+mode, moderation and console blocks.
 
 Missing menu/thumbnail assets fall back to a generated placeholder, so the UI
 never breaks even with no media supplied.
 
 ### API keys
 
-Third-party credentials live in `.env` only — nothing is committed. Only the
-keys the code actually uses are read; every one is optional and an empty value
-disables just the feature that depends on it:
+Third-party credentials live in `.env` only. Every key is optional; an empty
+value simply disables the feature that depends on it.
 
 | Variable | Used by |
 | --- | --- |
@@ -130,119 +157,10 @@ disables just the feature that depends on it:
 | `APIKEY_TERMAICDN` | image uploader key |
 | `TERMAI_CDN_BASE` | image uploader host (default `https://c.termai.cc`) |
 | `TELEGRAM_BOT_TOKEN` | `.telestick` (Telegram sticker download) |
+| `NSFW_API_URL` / `NSFW_API_KEY` | optional remote NSFW classifier (local model is the default) |
 
-Unused keys that shipped with the original VEA core (`google`, `betabotz`,
-`onlym`, `obscura`, `firefly`, `xterm`, plus the `vercel` / `aquaApi` / `alight`
-blocks) were removed from the code; their values are preserved, commented out,
-in `.env.example` for reference.
-
-### Silent mode
-
-The bot's output volume is controlled by a single **silent mode** master switch
-with three levels. It can be set in two ways, in order of precedence:
-
-1. **`.silent off|on|super`** — runtime setting, persisted in the database
-   (`silentLevel`). Owner-only; `.silent` with no argument reports the level.
-2. **`config.messages.silent`** / **`config.messages.superSilent`** — the config
-   default, optionally seeded from `MESSAGES_SILENT` / `MESSAGES_SUPER_SILENT`
-   in `.env`.
-
-| Level | Gate/refusal notices | Successful output |
-| --- | --- | --- |
-| `off` | sent | sent |
-| `on` | suppressed | sent |
-| `super` | suppressed | **one reaction only** |
-
-In `on` mode a suppressed gate notice still reacts with `🔒` by default
-(`config.messages.onDisabled: "react"`), so a typo, cooldown or permission
-denial never looks like the bot ignored you. Set `onDisabled: "silent"` to send
-nothing at all.
-
-**`super` — minimal replies.** A command that succeeds no longer writes a
-message: the bot reacts to your command instead.
-
-| Reaction | Meaning |
-| --- | --- |
-| 🟢 | the command reported success |
-| 🔴 | the command reported a failure |
-| 🟡 | the outcome could not be decided |
-
-```
-.silent super
-.kick            → 🟢          (instead of "✅ Berhasil mengeluarkan …")
-.kick            → 🔴          (instead of an error message)
-```
-
-Classification comes from the call site first (a handler that returns `true`
-is a success, `false` or a throw is a failure), then from the reply text
-(Indonesian and English success/failure markers such as *berhasil, gagal,
-tidak ditemukan, done, failed*). Two consequences worth knowing:
-
-- Replies held during a command collapse into ONE reaction — a "processing…"
-  notice followed by a result produces a single 🟢/🔴.
-- A reply that carries **no verdict** (a menu, a list, a game question, a status
-  dashboard like `.ping`) is **replayed unchanged** rather than replaced by 🟡,
-  because it is the command's actual payload.
-- Media is dropped when the turn ends with a verdict; on an inconclusive turn it
-  is delivered normally.
-- The generic error template is suppressed in `super` — 🔴 says it.
-
-Plugins can bypass or steer the filter with `m.reply(text, { keep: true })`,
-`{ silentKind: "ok" | "fail" | "info" }`, or the `ctx.output` helpers
-(`done()`, `fail()`, `keep()`, `silent()`). A command that asked a question and
-had it declined should `throw cancel()` (`lib/reply-transform.js`) so it is not
-reported as a failure.
-
-In the normal (`off`) mode a command that finishes without sending anything —
-and without throwing — gets a single ✅ reaction, and a lone "✅ Done!"-style
-toast reply is collapsed into that reaction. Real output is never touched.
-
-Functional output (usage/help cards, game questions, media) and the `wait`
-notice are still delivered normally; only the *result* of a command is
-minimised. Set `config.messages.transformEnabled: false` to disable the whole
-transform (the test suites that assert on raw reply text do this).
-
-```js
-messages: {
-  silent: false,         // config default for the level ("on" when true)
-  superSilent: false,    // config default for "super"
-  onDisabled: "react",   // "silent" → send nothing, "react" → react with `react`
-  react: "🔒",           // emoji used when onDisabled is "react"
-  reactSuccess: "🟢",    // super mode
-  reactFail: "🔴",
-  reactInfo: "🟡",
-  reactCollapse: "✅",   // normal mode
-  // … classification markers (successMarkers / failureMarkers …) are optional
-}
-```
-
-```text
-.silent super  → minimal: one reaction per command
-.silent on     → suppress the notices, keep the text replies
-.silent off    → full text output
-.silent        → show the current level
-```
-
-Command **documentation** is never silenced, so the bot still tells users how a
-command works:
-
-- the automatic usage card shown for a bare command (`.cmd` with no arguments);
-- `.help` / `.help <command>` detail cards;
-- `.menu` and `.allmenu`.
-
-These are sent with `{ keep: true }`, which bypasses the transformer entirely.
-That matters in super mode: a help card whose text happens to contain a
-success/failure marker word would otherwise collapse into a single 🟢/🔴.
-
-Everything else still collapses to a reaction in super mode — **refusals**
-(owner-only, admin-only, cooldown, banned, unknown command), **errors** and
-**waiting/processing notices** — so the chat stays minimal.
-
-When writing a plugin, mark documentation replies explicitly:
-
-```js
-await m.reply(renderCommandUsage(cfg, prefix), { keep: true });
-```
+Keys that shipped with the original VEA core but are not read by this code are
+kept, **with their values removed**, as comments at the bottom of `.env.example`.
 
 ---
 
@@ -285,23 +203,22 @@ folder** to force a fresh login.
 ## Run the Bot
 
 ```bash
-npm start          # run once
-npm run dev        # run with --watch (auto restart on file changes)
+npm start          # run once (boots an interactive menu first)
+npm run dev        # node --watch — supervisor + built-in watcher stand down
 npm run console    # interactive control console (in a SECOND terminal)
-npm test           # run the smoke + pipeline tests
+npm test           # run every test/*.mjs
 ```
 
 On a successful boot you will see the banner, database init, asset loading,
-plugin registration and either the pairing code or QR.
+plugin registration and then either the pairing code or QR.
 
 ### Restart & hot reload (built-in supervisor)
 
 The bot supervises **itself**. The top-level process stays in the foreground
 (the terminal / `screen` / `tmux` you started it from) and re-spawns the bot
-*in place* whenever it must restart — after `.restart`, a hot-reload of
-`config.js` / `.env`, an auto-update, or a crash. That is why a restart no longer
-"leaks" into a background process: the parent you are watching never exits, and
-the prompt never comes back while a hidden bot keeps running.
+*in place* whenever it must restart — after `.restart`, a hot reload of
+`config.js` / `.env`, an auto-update, or a crash. A restart therefore never
+"leaks" into an invisible background process.
 
 ```
 terminal / screen / tmux
@@ -310,331 +227,124 @@ terminal / screen / tmux
 ```
 
 The supervisor stands down automatically when something else already owns the
-lifecycle — `node --watch` (`npm run dev`), **pm2**, **systemd**, **docker** /
-**kubernetes** — so it never fights your own process manager.
+lifecycle — `node --watch` (`npm run dev`), **pm2**, **systemd**, **docker** or
+**kubernetes**.
 
-A **single-instance lock** (`storage/vea.lock`) guarantees only one bot ever
-runs against a session. If you start a second copy, it refuses to run and tells
-you who already holds the lock — this is what prevents the "two bots → 440
-session conflict → corrupted creds" failure.
-
-| Variable | Default | Meaning |
-| --- | --- | --- |
-| `VEA_SUPERVISE` | auto (on) | `1` forces the built-in supervisor on; `0` disables it. |
-| `VEA_LOCK_FILE` | `storage/vea.lock` | Lock path — override to run an isolated copy. |
+A **single-instance lock** (`storage/vea.lock`) guarantees only one bot ever runs
+against a session. A second copy refuses to start and names the process holding
+the lock — this is what prevents the "two bots → 440 session conflict → corrupted
+credentials" failure.
 
 With `VEA_SUPERVISE=0` and no external supervisor, a restart relaunches a
-detached process whose output is appended to `storage/logs/bot.out.log` (the path
-is printed), so a backgrounded bot is never invisible again.
+detached process whose output is appended to `storage/logs/bot.out.log`, so a
+backgrounded bot is never invisible.
 
 ### Interactive control console
 
-The bot always prints plain logs to its own terminal. To drive it interactively,
-open **another** terminal while the bot is running and start the console:
+Plain logs always go to the bot's own terminal. To drive it interactively,
+open **another** terminal while the bot runs and start the console:
 
 ```bash
 npm run console
 ```
 
-It connects to the bot over a local control socket (a named pipe on Windows, a
-unix socket elsewhere) and shows the bot's live log feed plus a persistent
-footer with status (clock, uptime, ping, memory, groups, connection). From there
-you can send a message to a group or private chat (and watch that chat's
-incoming conversation), broadcast to all registered groups or a selected subset,
-and restart or stop the bot. Because it is a separate process, it never
+It connects over a local control socket (a named pipe on Windows, a unix socket
+elsewhere), shows the bot's live log feed plus a persistent status footer
+(clock, uptime, ping, memory, groups, connection), and can send or broadcast
+messages, restart or stop the bot. Because it is a separate process it never
 interferes with the bot's own logging.
-
-Set `NO_CONSOLE=1` to disable the control socket, or `CONSOLE_PIPE=<path>` to use
-a custom socket path.
 
 ### Command usage statistics (`.stats`)
 
-Every command that runs is counted, globally, in `stats.json` under
-`stats.commands` (`{ "<command>": <count> }`). Counters are bumped on successful
-dispatch — both plugin commands and case-system commands — and **aliases fold
-into the command's canonical name** (`.m`, `.bantuan` → `menu`; `.reboot` →
-`restart`), so the leaderboard never fragments.
+Every dispatched command is counted globally in `stats.json` under
+`stats.commands`. Aliases fold into the command's canonical name (`.m`,
+`.bantuan` → `menu`), so the leaderboard never fragments.
 
-```
+```text
 .stats          → top 10 most-used commands
 .stats all      → every command, ranked
 .stats reset    → wipe the counters (owner only)
 .stats help     → usage card
 ```
 
-Counting starts from a clean slate on a fresh `stats.json`; `.stats reset` lets
-the owner zero it at any time.
+---
+
+## Testing
+
+```bash
+npm test                    # runs every test/*.mjs
+node test/pipeline.mjs      # run a single suite — the real dev loop
+```
+
+Tests are plain scripts, not `node:test` suites: each prints `✓`/`✗` lines,
+writes `<name>-report.json` and exits non-zero on failure. They stand up a
+**mock socket** (via `extendSocket()` in `lib/socket.js`) and drive
+`messageHandler()` from `core/message.js` — **no WhatsApp connection needed**.
+
+The `<name>-report.json` artifacts are gitignored. Test databases are written to
+`database/<name>-test/`, which is covered by the ignored `database/` directory.
+
+> Anything importing `lib/sticker.js` or `plugins/sticker/*` needs
+> `@ffmpeg-installer/linux-x64/ffmpeg`. If it is missing, the sticker-dependent
+> suites fail at import — that is an environment problem, not a regression.
 
 ---
 
-## Minecraft bridge (XMPP)
+## Commands
 
-The bot can relay text chat two-way between selected WhatsApp groups and a
-Minecraft server, through **EssentialsXMPP + Prosody**:
+VEA does not keep a hand-written command list in this document on purpose —
+the authoritative source is the plugin tree itself. The bot's `.menu` /
+`.allmenu` are generated from the loaded plugins at runtime, and
+`grep -r 'name:' plugins/<category>/` is always accurate.
 
-```
-Minecraft → EssentialsXMPP → Prosody → XMPP → WhatsApp bot → bridge group(s)
-```
+### Category overview
 
-Only the groups you list are bridged, only **plain text** is relayed (images,
-video, audio, voice notes, stickers, GIFs, documents, locations, contacts, polls,
-reactions and statuses are all ignored), and the bridge never loops back on
-itself. If the XMPP server is down the bot keeps running normally and reconnects
-with exponential backoff.
-
-### Setup
-
-1. Copy the `XMPP_*` block from `.env.example` into `.env` and fill it in:
-
-   ```env
-   XMPP_ENABLED=true
-   XMPP_HOST=xmpp.anargya.my.id
-   XMPP_PORT=7777
-   XMPP_DOMAIN=xmpp.anargya.my.id
-   XMPP_USERNAME=minecraft
-   XMPP_PASSWORD=your-secret
-   # Where Minecraft chat goes: a MUC room, or a direct JID (XMPP_TO).
-   XMPP_ROOM=
-   XMPP_TO=
-   ```
-
-   All connection settings live in **`config/xmpp.js`** (the single source of
-   truth) and are read from `.env` — credentials are never hardcoded elsewhere.
-
-2. Start the bot. On boot you will see the XMPP lifecycle:
-
-   ```
-   [BOOT] Starting XMPP bridge…
-   [XMPP] Connecting to xmpp.anargya.my.id:7777
-   [XMPP] Connected
-   [XMPP] Authenticated
-   ```
-
-3. Choose which WhatsApp groups are bridged, from inside each group:
-
-   ```
-   .xmpp setgroup     # bridge the current group
-   .xmpp groups       # list bridge groups
-   .xmpp on | off     # enable / disable the bridge (owner)
-   .xmpp status       # connection status (never shows the password)
-   ```
-
-### Message flow
-
-| Direction | WhatsApp shows | Minecraft shows |
+| Category | Folder | Focus |
 | --- | --- | --- |
-| Minecraft → WhatsApp | `⛏️ Minecraft`<br><br>`Steve: Halo guys` | — |
-| WhatsApp → Minecraft | — | `[WA] Anargya: Halo Steve!` |
+| Main | `plugins/main/` | `menu`, `allmenu`, jadibot (sub-bot) helpers |
+| Info | `plugins/info/` | `ping`, `botinfo`, `owner`, `stats`, `health`, `cachestat`, `vpsinfo`, `gempa` (BMKG) |
+| Group | `plugins/group/` | `tagall`, `hidetag`, `tagadmin`, `groupinfo`, `linkgc`, `revoke`, `setname`, `setdesc`, `open`, `close`, `promote`, `demote`, `kick`, `add`, join-approval, `groupstats` |
+| Group setup | `plugins/group-setup/` | `registergroup`, `unregistergroup`, `regcontrol`, `link`, `unlink`, `links`, `listreg`, `log`, `setgroupalias` |
+| Notes | `plugins/notes/` | `note` / `addnote`, `getnote`, list, `del`, global & group modes |
+| Filter | `plugins/filter/` | `filter` (`list` / `add` / `del` / `cd` / `global` / `all`) — auto-replies |
+| Schedule | `plugins/schedule/` | `schedule`, list, `del`, `share`, `tz` |
+| Sticker | `plugins/sticker/` | `sticker`, `toimage`, `brat*`, `attp`, `ttp`, `smeme`, `quotely`, animated, audio, Telegram |
+| Media | `plugins/media/` | `tomp3`, `tovideo`, `hd`, `hd2`, `animsticker`, `getdeleted`, `getvo` |
+| Download | `plugins/download/` | `play`, `ytdl`, `yts`, `tiktok`, `instagramdl`, `videodl` |
+| PDF tools | `plugins/pdf-tools/` | `pdf` (→ PDF), `pdfto` (PDF → format) |
+| Altheora | `plugins/altheora/` | `altheora` — native-flow document menu |
+| Tools | `plugins/tools/` | `rvo`, `readqr`, `readmore`, `linkid`, `getpp`, `getppgc`, `tempmail`, `ban-wa`, spam helpers |
+| Security | `plugins/security/` | `antilink`, `antivirtex`, `antinsfw`, `antibot`, `anticulik`, `antijudol`, `blacklist` |
+| Cek | `plugins/cek/` | ~48 fun "cek" personality/fortune commands |
+| Game | `plugins/game/` | `catur`/`chess`, `tictactoe`, `ulartangga`, `werewolf`, `minecraft`, ~40 quiz families, `akinator` |
+| Utility | `plugins/utility/` | `tts`, `translate`, `qr`, `calculator`, `shorten`, `report`, `purge`, `parse` |
+| Search | `plugins/search/` | `search` |
+| User | `plugins/user/` | `daftar`, `profile` |
+| Bot config | `plugins/bot-config/` | `allowadmin`, `whitelist`, `enable`/`disable`, `presence`, `quotelimit`, bulk delay |
+| Federation | `plugins/federation/` | `fed` (create/join/list/leave), `fban` |
+| Owner | `plugins/owner/` | `mode`, `silent`, `prefix`, `ban`, `unban`, `reload`, `restart`, `update`, `backup`, `xmpp` |
 
-The WhatsApp sender name uses `pushName` (falling back to the number). Incoming
-WhatsApp text is sanitised (formatting/markup removed, whitespace collapsed) and
-truncated to `XMPP_MAX_LENGTH` so a long message never breaks Minecraft chat.
-WhatsApp → Minecraft is rate limited (`XMPP_RATE_MAX` per `XMPP_RATE_WINDOW_MS`);
-Minecraft → WhatsApp is never throttled.
+### Bare-command usage cards
 
-The bridge is a self-contained module (`lib/xmpp/`); if the `@xmpp/client`
-dependency is missing or XMPP is unreachable, WhatsApp still runs normally.
-
----
-
-## Document → PDF (`/pdf`)
-
-Reply to a document or image with `.pdf` (aliases `topdf`, `convertpdf`,
-`jadipdf`) and the bot converts it **locally on the host** and sends the PDF
-back to the chat. Nothing is uploaded anywhere.
-
-| Input | Engine | Notes |
-| --- | --- | --- |
-| Office: `docx` `pptx` `xlsx` `odt` `rtf` `html` … | LibreOffice (headless) | Requires LibreOffice installed on the host |
-| Images: `jpg` `png` `webp` `gif` `tiff` … | Built-in writer | No external dependency |
-| Text: `txt` `md` `csv` `json` `log` … | Built-in writer | No external dependency |
-| `pdf` | passthrough | Re-sent unchanged |
-
-**LibreOffice is auto-detected, never installed.** The bot looks for `soffice`
-on `PATH` and in the usual install locations. If it is missing, Office files are
-rejected with an actionable message while images and text still convert. Point
-the bot at a specific binary with `LIBREOFFICE_PATH`.
-
-| Variable | Default | Meaning |
-| --- | --- | --- |
-| `LIBREOFFICE_PATH` | *(auto)* | Explicit path to the `soffice` binary |
-| `PDF_MAX_SIZE_MB` | `25` | Maximum accepted input size |
-| `PDF_TIMEOUT_MS` | `90000` | Conversion timeout |
-
-Limits are read live from `.env` (so they hot-reload) and mirrored in
-`config.pdf`. The engine lives in `lib/pdf-convert.js`; the dependency-free PDF
-writer (text layout + embedded JPEG) lives in `lib/pdf-writer.js`.
-
----
-
-## PDF → document (`/unpdf`)
-
-The inverse of `.pdf`. Reply to a PDF with `.unpdf` (aliases `frompdf`, `pdf2`,
-`pdfconvert`, `unpdf2docx`) and the bot answers with an **interactive button
-sheet** of target formats. Tap one and the converted file is sent back — all
-locally, nothing uploaded.
-
-| Target | Engine | Notes |
-| --- | --- | --- |
-| `docx` | Built-in | Real OOXML package — opens in Word/LibreOffice/Docs |
-| `txt`, `md`, `html`, `rtf` | Built-in | Re-encoded from the extracted text |
-| `png`, `jpg` | LibreOffice (headless) | First page rendered as an image |
-
-Pass the format directly to skip the picker: `.unpdf docx` (or `txt`, `md`,
-`html`, `rtf`, `png`, `jpg`).
-
-**Text extraction is dependency-free** (`lib/pdf-reader.js`): it inflates the
-content streams (`zlib`), merges compressed object streams, walks the page tree
-and replays the text operators. It handles ordinary *born-digital* PDFs. A
-**scanned / image-only** PDF carries no text — text targets then reply with an
-actionable message instead of an empty file, while `png`/`jpg` still work
-because they rasterise rather than read. Encrypted PDFs are detected and
-reported. DOCX output is assembled by `lib/docx-writer.js` on top of the
-dependency-free ZIP writer in `lib/zip-writer.js`.
-
-| Variable | Default | Meaning |
-| --- | --- | --- |
-| `PDF_JOB_TTL_SECONDS` | `900` | How long a format picker stays valid |
-| `PDF_JOB_MAX` | `50` | Pending conversions kept in memory at once |
-
-The picked PDF is downloaded once and held in memory under a short-lived token
-(`lib/pdf-jobs.js`) until a row is tapped; the token is bound to the chat that
-minted it, so it cannot be redeemed elsewhere. Conversion runs only on tap, so
-an ignored picker costs nothing.
-
----
-
-## Group links & shared features
-
-Groups can be linked so they share data without duplicating it. A link does not
-copy anything — it makes the groups resolve to one **scope id**, and the shared
-feature is stored under that id.
-
-```text
-.link <grup>                      → this chat manages <grup> (control panel)
-.link <grup-a> <grup-b>           → peer link (either may manage the other)
-.link <fitur> <grup-a> <grup-b>   → share one feature between two groups
-.unlink <fitur> <a> <b>           → stop sharing that feature
-.links [grup|all]                 → show a group's links (or every link)
-```
-
-Shareable features (`SCOPE_FEATURES` in `lib/group-scope.js`):
-
-| Feature | Shared behaviour |
-| --- | --- |
-| `notes` | One note store for every linked group |
-| `filters` | One auto-reply filter set |
-| `blacklist` | One blacklist |
-| `schedule` | One schedule set — each entry **fires in every linked group** |
-| `general` | Reserved general-purpose scope |
-
-### Filters (auto-replies)
-
-A filter answers with saved text or media whenever a member's whole message
-equals its trigger. One command drives them all (`.filter`); the old
-`addfilter` / `delfilter` / `filters` / `filtercd` names still work as aliases.
-
-```text
-.filter                            → usage card (list/add/del/cd)
-.filter list                       → numbered list of this group's filters
-.filter add halo Halo juga!        → add a text trigger
-.filter add "re:^halo dunia$" Hai  → add a regex trigger (quote patterns with spaces)
-.filter add halo                   → add by replying to a message (text or media)
-.filter del halo                   → delete by trigger
-.filter del 1                      → delete by NUMBER — the position the list shows
-.filter del "1"                    → delete a filter literally named "1" (quote it)
-.filter cd 30s                     → per-filter cooldown
-.filter global                     → global filters (owner)
-.filter all                        → every group's filters (owner)
-```
-
-The list is the source of truth for numbering: entries are sorted by trigger,
-`1.` is the first line printed, and `del <n>` removes exactly that entry.
-Deletion is owner / whitelist / group-admin only (plus `.addfilter`'s save gate
-`allowSaveNote`).
-
-### Shared schedules
-
-Schedules are stored per delivery target (`jid`). Linking two groups for the
-`schedule` feature makes the scheduler fan a schedule out to **all** groups that
-share the scope, exactly like the reserved `global` keyword but limited to the
-linked set:
-
-```text
-.link schedule kelas-a kelas-b     → share schedules
-.schedule 08:00 daily              → reply a message, then create it
-# fires at 08:00 in BOTH kelas-a and kelas-b
-.unlink schedule kelas-a kelas-b   → stop the fan-out (own-group delivery stays)
-```
-
-- `.schedule list <grup>` shows the group's own schedules, the global ones and
-  every shared one; shared entries are marked `⇄` and the header lists the
-  linked groups.
-- `.schedule list all` (owner) groups shared schedules under one section.
-- Deleting a shared schedule is allowed from any group in the scope.
-
----
-
-## View-once reader (`.rvo`)
-
-Reply to a view-once message with `.rvo` to reveal and save its media. Two
-owner-controlled settings (global, applied everywhere) govern who may use it and
-where the result is delivered:
-
-| Command | Effect |
-| --- | --- |
-| `.rvo owner` | only the owner (or a whitelisted number in a private chat) may use `.rvo` |
-| `.rvo admin` | the owner **or** a group admin may use it |
-| `.rvo public` | anyone may use it *(default)* |
-| `.rvo private` | the revealed media is sent to the requester's **private chat** (PC) |
-| `.rvo default` | the media is sent **in the same chat**, under the `.rvo` command *(default)* |
-| `.rvo status` | show the current access + delivery settings |
-
-Only the owner can change these — a plain user typing `.rvo public` is told to
-ask the owner, so nobody can raise their own access. Running a bare `.rvo` with
-no argument always just opens the message and never changes a setting.
-
-The older enable/disable scope still applies on top: with
-`.log rvo registered`, `.rvo` only works inside registered groups.
-
----
-
-## Management panel notices (bot aktif / shutting down)
-
-The bot posts a short lifecycle notice to the **management panel** — the global
-default log panel, set once from inside the panel group:
-
-```
-.log default
-```
-
-Once a panel is registered:
-
-| Event | When | Notice |
-| --- | --- | --- |
-| Start | WhatsApp reports `connection: open` (not merely when the process boots) | 🟢 `BOT AKTIF` with name, version and time |
-| Stop | SIGINT / SIGTERM, the control console, or a restart | 🔴 `BOT SHUTTING DOWN` with reason and session uptime |
-
-A restart sends `shutting down` and then `bot aktif` again, so the panel always
-shows the current state. When no default panel is configured, nothing is sent —
-the bot stays completely silent about its own lifecycle.
-
-Notes:
-
-- The notice is delivered **before** the socket closes; it is time-boxed and
-  best-effort, so an unreachable panel can never delay or block a shutdown.
-- Only the global default panel is used. Per-group `logPanel` overrides
-  (`.log set <grup>`) address moderation traffic only, not bot lifecycle.
-- Implementation: `lib/lifecycle-notice.js`, wired from `index.js` (online +
-  signals) and `lib/restart.js` (`shutdownResources`).
+Calling a command with no arguments and no quote replies with a **usage card**
+instead of running. Commands that legitimately run bare opt out with
+`helpOnEmpty: false` / `runsBare: true`; commands whose `usage` contains `<...>`
+opt in automatically. The `game` category is always excluded. See
+`lib/command-usage.js`.
 
 ---
 
 ## Plugin System
 
 Plugins live under `plugins/<category>/<file>.js`. On boot, `lib/plugins.js`
-walks that directory, imports each file and registers it in a command/alias/
+walks that directory, imports each file and registers it in a command / alias /
 category store.
+
+- **Files starting with `_` are not loaded** (`_scanner.js`, `_registry.js`) —
+  use that prefix for shared helpers.
+- **Duplicate names are not an error**: the first registration wins and the
+  conflict is logged as a warning. Check the boot log when a plugin "does
+  nothing". Registered names are lowercased.
 
 Two plugin shapes are supported.
 
@@ -678,15 +388,18 @@ handler.admin = false;
 export default handler;
 ```
 
-Plugin config fields:
+Legacy plugins may also export `handler.before` / `handler.all` answer loops,
+which the pipeline collects and runs.
+
+### Plugin config fields
 
 | Field | Type | Description |
 | --- | --- | --- |
 | `name` | string | Primary command name (required) |
 | `alias` | string[] | Alternative names |
 | `category` | string | Menu category |
-| `description` | string | Short description |
-| `usage` / `example` | string | Help text |
+| `description` | string | Short plain-text description |
+| `usage` / `example` | string | Help text (plain text) |
 | `isOwner` | boolean | Owner only |
 | `isPremium` | boolean | Premium only |
 | `isGroup` | boolean | Group only |
@@ -695,6 +408,7 @@ Plugin config fields:
 | `isBotAdmin` | boolean | Requires the bot to be admin |
 | `cooldown` | number | Seconds between uses (per user) |
 | `isEnabled` | boolean | Whether the command is active |
+| `helpOnEmpty` / `runsBare` | boolean | Skip the bare-command usage card |
 
 ### Handler context
 
@@ -702,7 +416,7 @@ Every handler receives `(m, ctx)`:
 
 | Property | Description |
 | --- | --- |
-| `m` | Serialized message (see below) |
+| `m` | Serialized message |
 | `ctx.sock` | Baileys socket (with VEA extensions) |
 | `ctx.args` | Array of arguments |
 | `ctx.text` | Argument text after the command |
@@ -715,14 +429,14 @@ Every handler receives `(m, ctx)`:
 
 Useful `m` helpers: `m.reply()`, `m.replyImage()`, `m.replyAudio()`,
 `m.replySticker()`, `m.replyDocument()`, `m.react()`, `m.download()`,
-`m.delete()`, plus flags `m.isGroup`, `m.isOwner`, `m.isAdmin`, `m.isBotAdmin`,
-`m.isQuoted`, `m.quoted`, `m.mentionedJid`.
+`m.delete()`, plus the flags `m.isGroup`, `m.isOwner`, `m.isAdmin`,
+`m.isBotAdmin`, `m.isQuoted`, `m.quoted`, `m.mentionedJid`.
 
 ---
 
 ## Creating a Plugin
 
-1. Create a file, e.g. `plugins/utility/echo.js`:
+1. Create `plugins/utility/echo.js`:
 
    ```js
    export const pluginConfig = {
@@ -745,92 +459,270 @@ Useful `m` helpers: `m.reply()`, `m.replyImage()`, `m.replyAudio()`,
    ```
 
 2. Restart the bot (or use `npm run dev`). The plugin is auto-registered and
-   appears under `utility` in `menu` / `allmenu`.
+   appears under `utility` in `.menu` / `.allmenu`.
+
+**Note:** the pipeline order is `mode → ban → spam → case → plugin lookup →
+enabled → permission → bare-command card → cooldown → handler`. The legacy case
+system (`case/index.js`) runs **before** every plugin and must not finalise a
+turn it did not handle.
 
 ---
 
-## Commands
+## Silent mode
 
-### Main
+The bot's output volume is a single master switch with three levels, settable in
+two ways (in order of precedence):
 
-- `menu` / `help` — image menu with a single `single_select` category list; tap a category to open it.
-- `allmenu <category>` — list commands in a category.
+1. **`.silent off|on|super`** — runtime setting, persisted in the database
+   (`silentLevel`). Owner-only; `.silent` with no argument reports the level.
+2. **`config.messages.silent` / `superSilent`** — config default, optionally
+   seeded from `MESSAGES_SILENT` / `MESSAGES_SUPER_SILENT`.
 
-### Altheora
+| Level | Gate/refusal notices | Successful output |
+| --- | --- | --- |
+| `off` | sent | sent |
+| `on` | suppressed | sent |
+| `super` | suppressed | **one reaction only** |
 
-- `altheora` / `al` — native-flow document menu (one selector per folder under `assets/altheora`).
-  Tap a row to receive the PDF; categories and files are discovered from disk (no hardcoding).
+In `on` mode a suppressed gate notice still reacts with `🔒` by default
+(`config.messages.onDisabled: "react"`), so a typo, cooldown or permission denial
+never looks like the bot ignored you. Set `onDisabled: "silent"` to send nothing.
 
-### Group management
+**`super` — minimal replies.** A successful command no longer writes a message;
+the bot reacts instead: 🟢 success, 🔴 failure, 🟡 undecided.
 
-All group commands require the bot to be an admin where noted.
+Plugins can steer the filter with `m.reply(text, { keep: true })`,
+`{ silentKind: "ok" | "fail" | "info" }`, or the `ctx.output` helpers
+(`done()`, `fail()`, `keep()`, `silent()`). A command that asked a question and
+had it declined should `throw cancel()` so it is not reported as a failure.
 
-- `tagall [msg]` — tag every member (admin).
-- `hidetag [msg]` — mention everyone invisibly (admin).
-- `tagadmin [msg]` — tag admins only (admin).
-- `groupinfo` — detailed group info.
-- `linkgc` — get the invite link (admin).
-- `revoke` — reset the invite link (admin).
-- `setname <name>` — change group name (admin).
-- `setdesc <text>` — change description (admin).
-- `open` / `close` — open/close the group (admin).
-- `promote` / `demote` — manage admins (admin).
-- `kick` — remove a member (admin).
-- `add <number…> [link]` — add members (admin).
+Command **documentation** is never silenced (`.help`, the bare-command usage
+card, `.menu`, `.allmenu`) — it is sent with `{ keep: true }`. Real output, and
+the `wait` notice, are always delivered. Set
+`config.messages.transformEnabled: false` to disable the transform entirely (the
+test suites that assert on raw reply text do this).
 
-### Notes (group-scoped)
+---
 
-- `addnote <name> <content>` — save a note.
-- `#<name>` — display a note (intercepted before parsing).
-- `notes` — list notes.
-- `delnote <name>` — delete a note.
+## Group links & shared features
 
-### Schedule
+Groups can be linked so they share data without duplicating it. A link does not
+copy anything — it makes the groups resolve to one **scope id**, and the shared
+feature is stored under that id.
 
-- `schedule [grup] <HH:MM> <daily|weekly <hari>|once <dd.mm.yyyy>>` — reply a
-  message to send it later (alias `add`/`set`).
-- `schedules [grup|global|all]` — list schedules.
-- `unschedule [grup|global] <id>` — delete a schedule.
-- `settimezone <zona>` — set the IANA timezone (owner).
-- Share schedules across groups with `.link schedule <a> <b>` (see
-  [Group links & shared features](#group-links--shared-features)).
+```text
+.link <grup>                      → this chat manages <grup> (control panel)
+.link <grup-a> <grup-b>           → peer link (either may manage the other)
+.link <fitur> <grup-a> <grup-b>   → share one feature between two groups
+.unlink <fitur> <a> <b>           → stop sharing that feature
+.links [grup|all]                 → show a group's links (or every link)
+```
 
-### Sticker / media
+Shareable features (`SCOPE_FEATURES` in `lib/group-scope.js`):
 
-- `sticker` / `s` — make a sticker from an image/video.
-- `toimage` — convert a sticker to an image.
-- `tomp3` — extract audio from a video/voice note.
+| Feature | Shared behaviour |
+| --- | --- |
+| `notes` | One note store for every linked group |
+| `filters` | One auto-reply filter set |
+| `blacklist` | One blacklist |
+| `schedule` | One schedule set — each entry **fires in every linked group** |
+| `general` | Reserved general-purpose scope |
 
-### Utility
+### Filters (auto-replies)
 
-- `tts <lang> <text>` — text to speech voice note.
-- `translate <lang> <text>` — translate text.
-- `qr <text>` — generate a QR code.
-- `calculator <expr>` — evaluate a math expression.
-- `shorten <url>` — shorten a URL.
-- `pdf` / `topdf` / `convertpdf` — convert a replied document/image to PDF.
-- `unpdf` / `frompdf` / `pdf2` — convert a replied PDF to DOCX/TXT/MD/HTML/RTF (or PNG/JPG) via an interactive button sheet.
+A filter answers with saved text or media whenever a member's whole message
+equals its trigger. `.filter` drives them all; older names
+(`addfilter` / `delfilter` / `filters` / `filtercd`) still work as aliases.
 
-### Search / Info
+```text
+.filter                            → usage card (list/add/del/cd)
+.filter list                       → numbered list of this group's filters
+.filter add halo Halo juga!        → add a text trigger
+.filter add "re:^halo dunia$" Hai  → add a regex trigger (quote patterns with spaces)
+.filter add halo                   → add by replying to a message (text or media)
+.filter del halo                   → delete by trigger
+.filter del 1                      → delete by NUMBER — the position the list shows
+.filter del "1"                    → delete a filter literally named "1" (quote it)
+.filter cd 30s                     → per-filter cooldown
+.filter global                     → global filters (owner)
+.filter all                        → every group's filters (owner)
+```
 
-- `search <query>` — web search.
-- `ping` — latency & uptime.
-- `botinfo` — bot information.
-- `stats [all|reset]` — most-used commands, globally (`all` = every command, `reset` = owner-only).
-- `owner` — owner contact.
-- `gempa` — latest BMKG earthquake info.
+The numbered list is a contract: `handleDel` resolves a bare integer against the
+same `sortedFilters(...)` ordering `handleList` prints, so `.filter del 1` removes
+exactly the first entry shown. A literal numeric trigger is reached by quoting.
 
-### Game
+### Shared schedules
 
-- `catur` / `chess` — inline chess game (vs bot or 2 players).
+Linking two groups for the `schedule` feature makes the scheduler fan a schedule
+out to **all** groups sharing the scope:
 
-### Owner
+```text
+.link schedule kelas-a kelas-b     → share schedules
+.schedule 08:00 daily              → reply a message, then create it
+# fires at 08:00 in BOTH kelas-a and kelas-b
+.unlink schedule kelas-a kelas-b   → stop the fan-out (own-group delivery stays)
+```
 
-- `mode <public|self>` — switch bot mode.
-- `silent <off|on|super>` — silent mode: `on` hides gate/refusal notices, `super` answers successful commands with a 🟢 reaction only (🔴 on failure).
-- `prefix [add|del] <char>` — manage prefixes.
-- `ban` / `unban` — manage banned users.
-- `xmpp [status|groups|on|off|setgroup|unsetgroup]` — control the Minecraft bridge.
+Shared entries are marked `⇄` in `.schedule list`, which also lists the linked
+groups. Deleting a shared schedule is allowed from any group in the scope.
+
+---
+
+## Minecraft bridge (XMPP)
+
+The bot relays text chat two-way between selected WhatsApp groups and a
+Minecraft server through **EssentialsXMPP + Prosody**:
+
+```
+Minecraft → EssentialsXMPP → Prosody → XMPP → WhatsApp bot → bridge group(s)
+```
+
+Only the listed groups are bridged, only **plain text** is relayed (images,
+video, audio, voice notes, stickers, GIFs, documents, locations, contacts,
+polls, reactions and statuses are ignored), and the bridge never loops back on
+itself. If the XMPP server is down the bot keeps running and reconnects with
+exponential backoff.
+
+### Setup
+
+1. Copy the `XMPP_*` block from `.env.example` and fill it in:
+
+   ```env
+   XMPP_ENABLED=true
+   XMPP_HOST=xmpp.example.org
+   XMPP_PORT=7777
+   XMPP_DOMAIN=xmpp.example.org
+   XMPP_USERNAME=minecraft
+   XMPP_PASSWORD=your-secret
+   # Where Minecraft chat goes: a MUC room (XMPP_ROOM) or a direct JID (XMPP_TO).
+   XMPP_ROOM=
+   XMPP_TO=
+   ```
+
+   All connection settings live in **`config/xmpp.js`** (single source of truth)
+   and are read from `.env` — credentials are never hardcoded elsewhere.
+
+2. Start the bot; the XMPP lifecycle is logged on boot (`Connecting → Connected
+   → Authenticated`).
+
+3. Choose bridged groups from inside each group:
+
+   ```text
+   .xmpp setgroup     # bridge the current group
+   .xmpp groups       # list bridge groups
+   .xmpp on | off     # enable / disable the bridge (owner)
+   .xmpp status       # connection status (never shows the password)
+   ```
+
+WhatsApp sender names use `pushName` (falling back to the number). Outgoing text
+is sanitised and truncated to `XMPP_MAX_LENGTH`; WhatsApp → Minecraft is rate
+limited (`XMPP_RATE_MAX` per `XMPP_RATE_WINDOW_MS`), Minecraft → WhatsApp is
+never throttled. The bridge is self-contained in `lib/xmpp/`; a missing
+`@xmpp/client` or an unreachable server never blocks WhatsApp.
+
+---
+
+## Document ⇄ PDF
+
+Both directions convert **locally on the host**. Nothing is uploaded.
+
+### → PDF (`.pdf`)
+
+Reply to a document or image with `.pdf` (aliases `topdf`, `convertpdf`,
+`jadipdf`):
+
+| Input | Engine | Notes |
+| --- | --- | --- |
+| Office: `docx` `pptx` `xlsx` `odt` `rtf` `html` … | LibreOffice (headless) | Requires LibreOffice on the host |
+| Images: `jpg` `png` `webp` `gif` `tiff` … | Built-in writer | No external dependency |
+| Text: `txt` `md` `csv` `json` `log` … | Built-in writer | No external dependency |
+| `pdf` | passthrough | Re-sent unchanged |
+
+LibreOffice is **auto-detected, never installed**. Without it, Office files are
+rejected with an actionable message while images and text still convert.
+
+### PDF → document (`.pdfto`)
+
+Reply to a PDF with `.pdfto` (aliases `frompdf`, `pdf2`, `pdfconvert`,
+`pdf2docx`) and the bot answers with an **interactive button sheet** of target
+formats. Tap one and the converted file is sent back.
+
+| Target | Engine | Notes |
+| --- | --- | --- |
+| `docx` | Built-in | Real OOXML package — opens in Word/LibreOffice/Docs |
+| `txt`, `md`, `html`, `rtf` | Built-in | Re-encoded from the extracted text |
+| `png`, `jpg` | LibreOffice (headless) | First page rendered as an image |
+
+Pass the format directly to skip the picker (`.pdfto docx`). **Text extraction is
+dependency-free** (`lib/pdf-reader.js`): it inflates content streams with `zlib`,
+merges object streams, walks the page tree and replays text operators. It handles
+born-digital PDFs; a scanned/image-only PDF has no text, so text targets reply
+with an actionable message while `png`/`jpg` still rasterise. Encrypted PDFs are
+detected and reported.
+
+The picked PDF is downloaded once and held in memory under a short-lived token
+(`lib/pdf-jobs.js`) bound to the chat that minted it. Conversion runs only on tap,
+so an ignored picker costs nothing.
+
+---
+
+## Altheora (document delivery)
+
+`.altheora` serves documents straight from disk as a WhatsApp **native flow**
+(one `single_select` per folder). Nothing is hardcoded: folders under
+`assets/altheora/` become categories and files become rows, rebuilt from the
+filesystem on every invocation — add a folder or PDF and it appears instantly.
+
+```text
+.altheora      → native-flow menu (alias: .al)
+```
+
+Row ids are namespaced (`altheora:file:<cat>:<key>`) and resolved server-side
+through a path-containment check, so a user can never read outside
+`assets/altheora`. See `plugins/altheora/README.md` for the full design.
+
+---
+
+## View-once reader (`.rvo`)
+
+Reply to a view-once message with `.rvo` to reveal and save its media. Two
+owner-controlled settings govern access and delivery:
+
+| Command | Effect |
+| --- | --- |
+| `.rvo owner` | only the owner (or a whitelisted number in a private chat) may use it |
+| `.rvo admin` | the owner **or** a group admin may use it |
+| `.rvo public` | anyone may use it *(default)* |
+| `.rvo private` | deliver the media to the requester's **private chat** |
+| `.rvo default` | deliver in the **same chat** *(default)* |
+| `.rvo status` | show the current access + delivery settings |
+
+Only the owner can change these, so nobody can raise their own access. A bare
+`.rvo` just opens the message and never changes a setting. The older enable scope
+still applies on top: with `.log rvo registered`, `.rvo` only works inside
+registered groups.
+
+---
+
+## Management panel notices
+
+The bot posts a short lifecycle notice to the **management panel** — the global
+default log panel, set once from inside the panel group:
+
+```text
+.log default
+```
+
+| Event | When | Notice |
+| --- | --- | --- |
+| Start | WhatsApp reports `connection: open` | 🟢 `BOT AKTIF` with name, version and time |
+| Stop | SIGINT / SIGTERM, the control console, or a restart | 🔴 `BOT SHUTTING DOWN` with reason and uptime |
+
+The notice is delivered **before** the socket closes and is time-boxed, so an
+unreachable panel can never delay or block a shutdown. When no default panel is
+configured nothing is sent. Implementation: `lib/lifecycle-notice.js`, wired from
+`index.js` and `lib/restart.js`.
 
 ---
 
@@ -843,13 +735,13 @@ concern, stored in `DATABASE_PATH` (default `./database/main`):
 | --- | --- |
 | `users.json` | Users, premium/ban flags, cooldowns |
 | `groups.json` | Per-group settings |
-| `settings.json` | Global settings (mode, prefixes, bans) |
-| `stats.json` | Counters — global totals + per-command usage (`stats.commands`) |
+| `settings.json` | Global settings (mode, prefixes, bans, silent level) |
+| `stats.json` | Counters — global totals + per-command usage |
 | `notes.json` | Group-scoped notes |
 
-Writes are **atomic** (temp file + rename) and dirty stores are flushed every
-5 seconds and on exit. Corrupt files are backed up (`.corrupted.<ts>.bak`) and
-reset automatically.
+Writes are **atomic** (temp file + rename) and dirty stores are flushed every 5
+seconds and on exit. Corrupt files are backed up (`.corrupted.<ts>.bak`) and reset
+automatically. The whole `database/` tree is gitignored.
 
 The database API (via `ctx.db`):
 
@@ -874,45 +766,47 @@ Use `npm.cmd` instead of `npm`, or run PowerShell as administrator and set
 `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
 
 **Bot keeps disconnecting / "Session Conflict" (440)**
-Another instance is running with the same session. The built-in single-instance
-lock refuses a second start and prints the holder's pid; stop that process first.
-For `401`/`loggedOut`, delete `./storage/<SESSION_FOLDER>` and log in again.
+Another instance is running with the same session. The single-instance lock
+refuses a second start and prints the holder's pid; stop that process first. For
+`401`/`loggedOut`, delete `./storage/<SESSION_FOLDER>` and log in again.
 
-**"Bot tidak start" tapi ternyata jalan di background**
-With the built-in supervisor (default) this cannot happen: the parent process
-stays in the foreground and restarts the bot in place. If you disabled it
-(`VEA_SUPERVISE=0`) and no supervisor is managing the bot, a restart relaunches a
-detached process — check `storage/logs/bot.out.log` and the printed pid. Use
-`npm start` (with the supervisor on) or a real process manager (pm2/systemd) so
-the bot always has a visible owner.
+**"Bot tidak start" but it is running in the background**
+With the built-in supervisor (default) this cannot happen. If you disabled it
+(`VEA_SUPERVISE=0`) and no supervisor manages the bot, a restart relaunches a
+detached process — check `storage/logs/bot.out.log`. Use `npm start` (supervisor
+on) or a real process manager (pm2/systemd) so the bot always has a visible owner.
 
 **Restart seems to do nothing**
-The bot is still the same process because `node --watch` or an external
-supervisor (pm2/systemd) owns the lifecycle. Run `.restart status` to see which
-mode is active; the supervisor relaunches within a second or two.
+`node --watch` or an external supervisor (pm2/systemd) owns the lifecycle. Run
+`.restart status` to see which mode is active.
 
 **No QR / pairing code appears**
-Ensure `USE_PAIRING_CODE` and `PRINT_QR` are set correctly, and that the
-terminal supports ANSI output. Check your internet connection.
+Check `USE_PAIRING_CODE` and `PRINT_QR`, that the terminal supports ANSI output,
+and your internet connection.
 
 **Sticker conversion fails**
-The bundled ffmpeg is used automatically. If it is missing, reinstall
-dependencies (`npm install`). Video stickers are capped at 6 seconds.
+The bundled ffmpeg is used automatically; reinstall dependencies (`npm install`)
+if it is missing. Video stickers are capped at 6 seconds.
+
+**Office document → PDF fails**
+Install LibreOffice, or point `LIBREOFFICE_PATH` at `soffice`. Images and text
+files still convert without it.
+
+**Scanned PDF → text produces nothing**
+An image-only PDF carries no text. Use `png`/`jpg` targets, which rasterise
+instead of reading.
 
 **Menu image missing**
-Add `media/menu.png` and `media/thumb.png`, or set `ASSET_MENU`/`ASSET_THUMB`.
+Add `media/menu.png` and `media/thumb.png`, or set `ASSET_MENU` / `ASSET_THUMB`.
 If absent, a placeholder is generated automatically.
 
 **`#note` does nothing**
 Notes are scoped to the chat: a group note must be looked up in the same group.
+In `.silent on`/`super` mode an unknown tag is ignored without a word.
 
-In silent (`.silent on`) and super silent (`.silent super`) mode an unknown
-tag is ignored without a word — `#hai` or a random `#okasdkdas` never triggers
-a *Note not found* notice. Only a tag that matches a real note is answered.
-
-**Command does nothing in a group**
-The bot may not be an admin (for admin commands), or the bot is in `self` mode.
-Check with `.botinfo` and `.mode`.
+**A command does nothing in a group**
+The bot may not be an admin (for admin commands), or it is in `self` mode. Check
+with `.botinfo` and `.mode`.
 
 ---
 
@@ -922,74 +816,71 @@ Check with `.botinfo` and `.mode`.
 VEA/
 ├── index.js                 # entry point (boot sequence)
 ├── console.js               # control console launcher (separate terminal)
+├── VEA.js                   # legacy core config shim (assets, payment, info)
 ├── config.js                # global configuration
 ├── config/
 │   └── xmpp.js              # XMPP bridge config (single source of truth)
-├── .env.example
+├── .env.example             # environment template (committed, no secrets)
+├── LICENSE
 ├── core/
 │   ├── connection.js        # Baileys socket, auth, reconnect, events
 │   └── message.js           # message pipeline & dispatch
 ├── case/
-│   └── index.js             # inline case commands
-├── lib/
-│   ├── logger.js            # [VEA][TAG] logger
-│   ├── database.js          # lowdb multi-file store
-│   ├── serialize.js         # message serializer + command parser
-│   ├── plugins.js           # plugin loader & registry
-│   ├── middleware.js        # permission & mode checks
-│   ├── flow.js              # native-flow builder & sender (shared UI layer)
-│   ├── flow-router.js       # central native-flow action router
-│   ├── socket.js            # socket extensions (sticker/media/etc.)
-│   ├── sticker.js           # sticker/media conversion (bundled ffmpeg)
-│   ├── context.js           # channel preview & fake quotes
-│   ├── asset-manager.js     # asset loading + placeholders
-│   ├── formatter.js         # text formatting helpers
-│   ├── group-utils.js       # group helpers
-│   ├── lid.js               # LID ↔ JID mapping
-│   ├── time.js              # Asia/Jakarta time helpers
-│   ├── error.js             # user-facing error template
-│   ├── messages.js          # silent mode + feedback-message switch
-│   ├── reply-transform.js   # super silent mode + automatic status reaction
-│   ├── control-server.js    # in-bot control socket (for the console)
-│   ├── control-client.js    # interactive console UI (separate process)
-│   ├── control-utils.js     # shared console helpers
-│   ├── supervisor.js        # built-in supervisor (in-place restart, foreground)
-│   ├── instance-lock.js     # single-instance lock (prevents duplicate bots)
-│   ├── runtime-mode.js      # restart strategy detection (supervisor/watch/pm2/…)
-│   ├── restart.js           # restart/shutdown flow used by commands & hot reload
-│   ├── hot-reload.js        # watches plugins/** and config/.env
-│   ├── log-bus.js           # mirrors logger output to the console
+│   └── index.js             # inline case commands (runs before plugins)
+├── lib/                     # services
+│   ├── logger.js · error.js · messages.js · reply-transform.js
+│   ├── database.js · settings.js · cooldown.js · command-usage.js
+│   ├── serialize.js · plugins.js · middleware.js · access.js · bot-access.js
+│   ├── flow.js · flow-router.js · flow-context.js · flow-list.js · help.js
+│   ├── socket.js · sticker.js · stickerSuara.js · media.js · tts.js
+│   ├── asset-manager.js · formatter.js · group-*.js · lid.js · time.js
+│   ├── moderation.js · nsfw.js · moderation-log.js · content-detectors.js
+│   ├── supervisor.js · instance-lock.js · runtime-mode.js · restart.js
+│   ├── control-*.js · log-bus.js · console-*.js · hot-reload.js
+│   ├── lifecycle-notice.js · presence.js · recent-messages.js · updater.js
+│   ├── scheduler.js · filters.js · view-once.js · federation.js
 │   ├── xmpp/                # WhatsApp ↔ Minecraft bridge
-│   │   ├── client.js        # persistent XMPP connection + backoff reconnect
-│   │   ├── bridge.js        # text-only relay, filtering, loop & rate guards
-│   │   └── manager.js       # singleton lifecycle + database-backed state
-│   ├── pdf-convert.js       # document/image → PDF engine (LibreOffice + built-in)
-│   ├── pdf-writer.js        # dependency-free PDF builder (text + embedded JPEG)
-│   ├── pdf-reader.js        # dependency-free PDF text extractor
-│   ├── pdf-export.js        # PDF → docx/txt/md/html/rtf/png/jpg engine
-│   ├── pdf-jobs.js          # short-lived store for pending PDF conversions
-│   ├── docx-writer.js       # dependency-free DOCX (OOXML) builder
-│   ├── zip-writer.js        # dependency-free ZIP writer (used by DOCX)
-│   └── env.js               # .env loader
+│   ├── pdf-convert.js · pdf-writer.js · pdf-reader.js · pdf-export.js
+│   ├── pdf-jobs.js · docx-writer.js · zip-writer.js
+│   └── env.js               # .env loader (must stay the first import)
 ├── plugins/
-│   ├── main/                # menu, allmenu
-│   ├── altheora/            # dynamic document flow (+ _scanner.js, _registry.js)
-│   ├── group/               # group management
-│   ├── notes/               # notes
-│   ├── sticker/             # sticker, toimage
-│   ├── media/               # tomp3
-│   ├── utility/             # tts, translate, qr, calculator, shorten, pdf, unpdf
-│   ├── search/              # search
-│   ├── info/                # ping, botinfo, owner, gempa
-│   ├── game/                # catur
-│   └── owner/               # mode, prefix, ban, unban, xmpp bridge
-├── media/                   # menu/thumbnail assets
-├── database/                # runtime data
-└── storage/                 # session + temp files
+│   ├── main/ altheora/ group/ group-setup/ notes/ filter/ schedule/
+│   ├── sticker/ media/ download/ pdf-tools/ tools/ security/ cek/
+│   ├── game/ utility/ search/ info/ user/ bot-config/ federation/ owner/
+│   └── entertainment/       # empty (reserved)
+├── src/
+│   ├── lib/VEA-*.js         # decoded legacy core shims (game data, globals)
+│   ├── data/*.json          # game question banks
+│   ├── scraper/             # scrapers (ig, ytdl, deepseek, …)
+│   └── handler.js
+├── test/                    # plain-script test suites (node --test)
+├── assets/                  # images, audio, fonts, altheora documents
+│   ├── image/               # VEA-*.png/jpg game & menu art (singular)
+│   ├── images/              # VEA-*.jpg misc art (plural)
+│   ├── audio/ · video/ · VEA-font.ttf
+│   └── altheora/            # SOP / KALENDER / TATA TERTIB (served by .altheora)
+├── media/                   # menu & thumbnail assets
+├── database/                # runtime data       (gitignored)
+└── storage/                 # session + temp     (gitignored)
 ```
+
+---
+
+## Security notes
+
+- **`.env` is never committed.** Only `.env.example` is tracked, and it contains
+  empty placeholders.
+- **Never commit `storage/` or `database/`** — the former holds live WhatsApp
+  credentials (`creds.json` + keys) that grant full control of the linked
+  account, the latter holds user data.
+- `PARSESTIKER/` is gitignored because its raw event log contains real
+  WhatsApp JIDs and phone numbers.
+- If you fork this repo, **re-check `.env.example` for secrets before opening a
+  PR**. Some historical keys that shipped with the original VEA core were
+  removed from this file — if you have a fork from before, rotate them.
 
 ---
 
 ## License
 
-ISC
+ISC — see [LICENSE](LICENSE).

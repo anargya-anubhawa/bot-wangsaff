@@ -53,7 +53,7 @@ const encCost = (r) =>
 
 let thumbMC = null;
 try {
-  const p = path.join(process.cwd(), "assets", "images", "VEA-minecraft.jpg");
+  const p = path.join(process.cwd(), "assets", "image", "VEA-minecraft.jpg");
   if (fs.existsSync(p)) thumbMC = fs.readFileSync(p);
 } catch (e) {}
 

@@ -60,8 +60,8 @@ function fakeSock(sent) {
 let pathCounter = 0;
 function uniquePath() {
   pathCounter += 1;
-  if (process.platform === "win32") return `\\\\.\\pipe\\gx-id-test-${process.pid}-${pathCounter}`;
-  return path.join(os.tmpdir(), `gx-id-test-${process.pid}-${pathCounter}.sock`);
+  if (process.platform === "win32") return `\\\\.\\pipe\\vea-test-${process.pid}-${pathCounter}`;
+  return path.join(os.tmpdir(), `vea-test-${process.pid}-${pathCounter}.sock`);
 }
 
 async function makeServer(sent = [], extra = {}) {

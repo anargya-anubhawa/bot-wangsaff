@@ -33,11 +33,11 @@ function client(token) {
 }
 
 function randomPassword() {
-  return `gx-${Math.random().toString(36).slice(2)}-${Date.now()}`;
+  return `vea-${Math.random().toString(36).slice(2)}-${Date.now()}`;
 }
 
 function randomLocal() {
-  return `gx${Date.now().toString(36)}${Math.floor(Math.random() * 1e4)}`;
+  return `vea${Date.now().toString(36)}${Math.floor(Math.random() * 1e4)}`;
 }
 
 /** Pick the first active, non-private domain. */

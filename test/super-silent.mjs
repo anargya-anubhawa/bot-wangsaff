@@ -407,7 +407,7 @@ await test("super: a cancelled prompt keeps its text and is NOT red", async () =
 
 await test("CancelSignal carries its own outcome", () => {
   const signal = new CancelSignal("fail");
-  assert.equal(signal.__gxCancel, true);
+  assert.equal(signal.__veaCancel, true);
   assert.equal(signal.outcome, "fail");
   assert.equal(new CancelSignal("nonsense").outcome, "info");
 });

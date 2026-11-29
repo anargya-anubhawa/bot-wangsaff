@@ -310,7 +310,7 @@ const clientCfg = {
   domain: "xmpp.test",
   username: "minecraft",
   password: "secret",
-  resource: "gx-id",
+  resource: "vea",
   room: "",
   nick: "WhatsApp",
   to: "relay@xmpp.test",
@@ -356,7 +356,7 @@ await test("client emits parsed 'message' events and skips its own traffic", asy
   c.on("message", (msg) => seen.push(msg));
 
   raw.emit("stanza", xml("message", { from: "room@conf.host/Steve", type: "groupchat" }, xml("body", {}, "<Steve> Hai")));
-  raw.emit("stanza", xml("message", { from: "minecraft@xmpp.test/gx-id", type: "chat" }, xml("body", {}, "self")));
+  raw.emit("stanza", xml("message", { from: "minecraft@xmpp.test/vea", type: "chat" }, xml("body", {}, "self")));
   raw.emit("stanza", xml("presence", { from: "x@y" }));
 
   assert.equal(seen.length, 1);

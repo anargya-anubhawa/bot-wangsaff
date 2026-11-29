@@ -438,8 +438,8 @@ export async function fallbackToMp3Buffer(source) {
   if (looksLikeMp3(buffer)) return buffer;
 
   const id = crypto.randomBytes(8).toString("hex");
-  const inPath = path.join(os.tmpdir(), `gx-ytdl-${id}.src`);
-  const outPath = path.join(os.tmpdir(), `gx-ytdl-${id}.mp3`);
+  const inPath = path.join(os.tmpdir(), `vea-ytdl-${id}.src`);
+  const outPath = path.join(os.tmpdir(), `vea-ytdl-${id}.mp3`);
 
   await fs.promises.writeFile(inPath, buffer);
   try {
@@ -495,9 +495,9 @@ async function probeStreams(file) {
  */
 export async function finalizeVideoBuffer(videoBuffer, audioBuffer = null) {
   const id = crypto.randomBytes(8).toString("hex");
-  const inVideo = path.join(os.tmpdir(), `gx-ytdl-${id}.v.mp4`);
-  const inAudio = audioBuffer ? path.join(os.tmpdir(), `gx-ytdl-${id}.a.m4a`) : null;
-  const outPath = path.join(os.tmpdir(), `gx-ytdl-${id}.out.mp4`);
+  const inVideo = path.join(os.tmpdir(), `vea-ytdl-${id}.v.mp4`);
+  const inAudio = audioBuffer ? path.join(os.tmpdir(), `vea-ytdl-${id}.a.m4a`) : null;
+  const outPath = path.join(os.tmpdir(), `vea-ytdl-${id}.out.mp4`);
 
   await fs.promises.writeFile(inVideo, videoBuffer);
   if (inAudio) await fs.promises.writeFile(inAudio, audioBuffer);

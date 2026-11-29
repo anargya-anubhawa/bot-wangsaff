@@ -1,7 +1,7 @@
 {
   "name": "vea",
   "version": "1.0.0",
-  "description": "whatsapp bot md by anargya",
+  "description": "VEA — a modular WhatsApp bot (Baileys multi-device) with plugins, native flows and group tooling",
   "license": "ISC",
   "author": "anargya prima anubhawa",
   "type": "module",
@@ -36,7 +36,6 @@
     "node-upload-images": "^1.0.1",
     "node-webpmux": "^3.2.1",
     "nsfwjs": "^4.2.1",
-    "package.json": "^2.0.1",
     "pino": "^9.5.0",
     "qrcode": "^1.5.4",
     "qs": "^6.16.0",
@@ -44,5 +43,26 @@
     "similarity": "^1.2.1",
     "undici": "^8.11.2",
     "yt-search": "^2.13.1"
-  }
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "keywords": [
+    "whatsapp",
+    "bot",
+    "baileys",
+    "whatsapp-bot",
+    "multi-device",
+    "esm",
+    "plugin",
+    "vea"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/anargya-anubhawa/bot-wangsaff.git"
+  },
+  "bugs": {
+    "url": "https://github.com/anargya-anubhawa/bot-wangsaff/issues"
+  },
+  "homepage": "https://github.com/anargya-anubhawa/bot-wangsaff#readme"
 }

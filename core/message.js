@@ -364,7 +364,7 @@ export async function runCommand(m, sock, db, legacyConn, prefix) {
   } catch (error) {
     /* a plugin may abort cleanly (confirmation answered "no", a picker without
        a pick…): its replies stay, its outcome is recorded, no error template. */
-    if (error?.__gxCancel) {
+    if (error?.__veaCancel) {
       await finishTurn(m, error.outcome);
       return true;
     }

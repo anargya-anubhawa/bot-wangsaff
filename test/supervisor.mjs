@@ -30,7 +30,7 @@ async function test(name, fn) {
   }
 }
 
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "gx-sup-test-"));
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "vea-sup-test-"));
 
 /* ─────────────────────────── instance lock ─────────────────────────── */
 
