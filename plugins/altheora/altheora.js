@@ -26,7 +26,7 @@
  */
 import fs from "fs";
 import config from "../../config.js";
-import { getImageBuffer } from "../../lib/asset-manager.js";
+import { getBannerImage } from "../../lib/asset-manager.js";
 import { toSmallCaps, formatFileSize } from "../../lib/formatter.js";
 import { registerFlowRoute } from "../../lib/flow-router.js";
 import {
@@ -202,7 +202,7 @@ async function renderFlow(m, ctx, state = {}) {
     `∝ ${toSmallCaps("Dokumen")}  : *${totalDocs}*\n\n` +
     `> ${toSmallCaps("Pilih dokumen dari flow di bawah untuk langsung dikirim.")}`;
 
-  const imageBuffer = await getImageBuffer("menu", cfg?.bot?.name || "VEA").catch(() => null);
+  const imageBuffer = await getBannerImage().then((r) => r.buffer).catch(() => null);
   const messageParamsJson = buildMessageParams({ listTitle: "DOKUMEN", buttonTitle: "BUKA" });
 
   const ok = await sendNativeFlow(sock, m.chat, {

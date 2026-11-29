@@ -15,7 +15,7 @@
  * minted in.
  */
 import config from "../../config.js";
-import { getImageBuffer } from "../../lib/asset-manager.js";
+import { getBannerImage } from "../../lib/asset-manager.js";
 import { formatFileSize } from "../../lib/formatter.js";
 import { registerFlowRoute } from "../../lib/flow-router.js";
 import { sendNativeFlow, createSingleSelect, buildMessageParams } from "../../lib/flow.js";
@@ -71,7 +71,7 @@ async function sendPicker(m, ctx, job) {
   const { sock, config: cfg } = ctx;
   const botName = cfg?.bot?.name || config.bot?.name || "VEA";
 
-  const image = await getImageBuffer("menu", botName).catch(() => null);
+  const image = await getBannerImage().then((r) => r.buffer).catch(() => null);
   const body =
     `📥 *PDF → Dokumen*\n\n` +
     `∝ Sumber : *${job.fileName || "file.pdf"}*\n` +

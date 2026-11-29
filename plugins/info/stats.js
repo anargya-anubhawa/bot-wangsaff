@@ -14,6 +14,7 @@
  *   .stats help       → usage card
  */
 import { renderCommandUsage } from "../../lib/command-usage.js";
+import { getBannerImage } from "../../lib/asset-manager.js";
 
 const DEFAULT_LIMIT = 10;
 
@@ -61,7 +62,7 @@ function renderStats(rows, { limit, total, unique }) {
   return L.join("\n");
 }
 
-async function handler(m, { db, config }) {
+async function handler(m, { sock, db, config }) {
   const prefix = m.prefix || config.command?.prefix || ".";
   const sub = (m.args[0] || "").toLowerCase();
 
@@ -116,6 +117,17 @@ async function handler(m, { db, config }) {
     return;
   }
 
+  /* A single, caption-sized report gets the banner; the chunked "all" view must
+     stay plain text because it exceeds WhatsApp's caption limit. */
+  const banner = await getBannerImage().then((r) => r.buffer).catch(() => null);
+  if (banner && typeof sock?.sendMessage === "function") {
+    try {
+      await sock.sendMessage(m.chat, { image: banner, caption: text }, { quoted: m.raw });
+      return;
+    } catch {
+      /* fall through to a plain reply */
+    }
+  }
   await m.reply(text);
 }
 

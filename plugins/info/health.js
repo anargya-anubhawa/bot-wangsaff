@@ -10,6 +10,7 @@ import { getUptime, isConnected } from "../../core/connection.js";
 import { getDatabase } from "../../lib/database.js";
 import { getPluginCount, getLoadErrors } from "../../lib/plugins.js";
 import { recentMessagesStats } from "../../lib/recent-messages.js";
+import { getBannerImage } from "../../lib/asset-manager.js";
 
 const pluginConfig = {
   name: "health",
@@ -40,7 +41,7 @@ function fmtUptime(ms = 0) {
   return `${s}s`;
 }
 
-async function handler(m) {
+async function handler(m, { sock } = {}) {
   const mem = process.memoryUsage();
   const db = getDatabase();
 
@@ -88,7 +89,19 @@ async function handler(m) {
     }
   }
 
-  await m.reply(lines.join("\n"), { keep: true });
+  /* A report card reads better with the bot banner; fall back to text when the
+     image cannot be prepared so the diagnosis is never withheld. */
+  const caption = lines.join("\n");
+  const banner = await getBannerImage().then((r) => r.buffer).catch(() => null);
+  if (banner && typeof sock?.sendMessage === "function") {
+    try {
+      await sock.sendMessage(m.chat, { image: banner, caption }, { quoted: m.raw });
+      return;
+    } catch {
+      /* fall through to a plain reply */
+    }
+  }
+  await m.reply(caption, { keep: true });
 }
 
 export { pluginConfig as config, handler };

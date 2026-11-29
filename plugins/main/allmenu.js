@@ -6,7 +6,7 @@
  */
 import { getCasesByCategory } from "../../case/index.js";
 import { getCategories, getCommandsByCategory, getPlugin } from "../../lib/plugins.js";
-import { getImageBuffer } from "../../lib/asset-manager.js";
+import { getBannerImage } from "../../lib/asset-manager.js";
 import { toSmallCaps } from "../../lib/formatter.js";
 import { saluranCtx, interactiveContextInfo, sendLinkPreview } from "../../lib/context.js";
 import { interactiveRelayNodes } from "../../lib/socket.js";
@@ -46,7 +46,7 @@ function box(title, lines) {
 }
 
 async function sendInteractive(sock, m, config, text, extraButtons = []) {
-  const imageBuffer = await getImageBuffer("menu", config.bot?.name || "VEA");
+  const imageBuffer = await getBannerImage().then((r) => r.buffer);
   const media = await sock.prepareMedia({ image: imageBuffer });
   await sock.relayMessage(
     m.chat,

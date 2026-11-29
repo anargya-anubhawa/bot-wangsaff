@@ -13,7 +13,7 @@
  */
 import { getCaseCount, getCasesByCategory } from "../../case/index.js";
 import { getCategories, getCommandsByCategory } from "../../lib/plugins.js";
-import { getImageBuffer } from "../../lib/asset-manager.js";
+import { getBannerImage } from "../../lib/asset-manager.js";
 import { formatUptime, toSmallCaps } from "../../lib/formatter.js";
 import { getTimeGreeting } from "../../lib/time.js";
 import { saluranCtx, interactiveContextInfo, sendLinkPreview } from "../../lib/context.js";
@@ -86,15 +86,15 @@ async function handler(m, { sock, config, db, uptime }) {
   ];
   const body = bodyLines.join("\n");
 
-  /* banner photo: prefer the image the user replied with, else the dedicated
-     banner asset, else the menu asset. */
-  let bannerImage = await getImageBuffer("banner", config.bot?.name || "VEA").catch(() => null);
-  if (!bannerImage || !config.assets?.banner) {
-    bannerImage = await getImageBuffer("menu", config.bot?.name || "VEA").catch(() => null);
-  }
+  /* banner photo: prefer the image the user replied with, else the shared
+     banner asset (ASSET_BANNER → ASSET_MENU), matching every other menu card. */
+  let bannerImage = null;
   if (m.quoted?.isImage) {
-    const replied = await m.quoted.download().catch(() => null);
-    if (replied) bannerImage = replied;
+    bannerImage = await m.quoted.download().catch(() => null);
+  }
+  if (!bannerImage) {
+    const resolved = await getBannerImage().catch(() => ({ buffer: null }));
+    bannerImage = resolved.buffer;
   }
 
   /* ONE message: banner + menu body + category buttons, never two bubbles.

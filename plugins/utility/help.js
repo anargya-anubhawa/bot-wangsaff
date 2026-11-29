@@ -23,6 +23,15 @@ import {
   categoryTitle,
 } from "../../lib/help.js";
 import { getPluginCount } from "../../lib/plugins.js";
+import { getBannerImage } from "../../lib/asset-manager.js";
+
+/**
+ * The banner shown on the help overview, resolved once per call. Help is often
+ * the first thing a user asks for, so it gets the same card art as `.menu`.
+ */
+async function helpBanner() {
+  return getBannerImage().then((r) => r.buffer).catch(() => null);
+}
 
 const pluginConfig = {
   name: "help",
@@ -111,6 +120,7 @@ async function sendOverviewFlow(m, ctx, prefix, icons = false) {
     buttons.push(createSingleSelect({ title: "Navigasi", rows: navRows }));
   }
   return sendNativeFlow(ctx.sock, m.chat, {
+    image: await helpBanner(),
     body: buildOverviewBody(prefix, getPluginCount(), cats.length),
     footer: "Ketuk untuk membuka kategori",
     buttons,
@@ -139,6 +149,7 @@ async function sendOverviewPage(m, ctx, prefix, page, icons = false) {
   if (navRows.length) buttons.push(createSingleSelect({ title: "Navigasi", rows: navRows }));
 
   return sendNativeFlow(ctx.sock, m.chat, {
+    image: await helpBanner(),
     body: buildOverviewBody(prefix, getPluginCount(), cats.length) + `\n\n> Halaman ${pageData.page + 1}/${pageData.totalPages}`,
     footer: "Ketuk untuk membuka kategori",
     buttons,
