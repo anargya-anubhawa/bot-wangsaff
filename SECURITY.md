@@ -2,8 +2,13 @@
 
 ## Supported versions
 
-This is an actively developed personal project. Only the latest commit on `main`
-is supported with security fixes.
+This is an actively developed personal project. Only the latest release line is
+supported with security fixes.
+
+| Version | Supported |
+| --- | --- |
+| 2.x (current) | ✅ |
+| 1.x | ❌ |
 
 ## Reporting a vulnerability
 

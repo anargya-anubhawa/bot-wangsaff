@@ -1,5 +1,7 @@
 # VEA
 
+**Version 2.0** · [Changelog](CHANGELOG.md)
+
 A modular WhatsApp bot built on [Baileys](https://github.com/Whiskeysockets/Baileys)
 (**multi-device**). VEA uses a **plugin + case** architecture with group-scoped
 notes, group management, sticker/media tooling, an inline chess and RPG game
@@ -7,6 +9,11 @@ suite, downloadable media, local PDF ⇄ document conversion, BMKG earthquake in
 and an optional WhatsApp ⇄ Minecraft (XMPP) bridge.
 
 Pure ESM, no build step, no linter — Node's test runner is the whole toolchain.
+
+> **Companion app:** control your bot from your phone with
+> **[VEA Control Center](https://github.com/anargya-anubhawa/VEA-Control-Center-Android)**
+> — a native Android app that drives a running VEA over SSH (terminal, logs,
+> remote eval/shell, bot control). See [Control Center](#control-center-android).
 
 ---
 
@@ -30,9 +37,11 @@ Pure ESM, no build step, no linter — Node's test runner is the whole toolchain
 - [View-once reader (`.rvo`)](#view-once-reader-rvo)
 - [Management panel notices](#management-panel-notices)
 - [Database](#database)
+- [Control Center (Android)](#control-center-android)
 - [Troubleshooting](#troubleshooting)
 - [Project Structure](#project-structure)
 - [Security notes](#security-notes)
+- [Changelog](#changelog)
 - [License](#license)
 
 ---
@@ -48,7 +57,7 @@ Pure ESM, no build step, no linter — Node's test runner is the whole toolchain
 | **Downloads** | YouTube (`play`, `ytdl`, `yts`), TikTok, Instagram, generic video/music. |
 | **Documents** | Local **document → PDF** and **PDF → DOCX/TXT/MD/HTML/RTF/PNG/JPG** — nothing is uploaded. |
 | **Games** | Inline chess, tic-tac-toe, snakes & ladders, werewolf, Minecraft-themed adventure, and ~40 quiz families. |
-| **Ops** | Built-in supervisor, single-instance lock, hot reload, live control console, in-chat stats, self-update from GitHub. |
+| **Ops** | Built-in supervisor, single-instance lock, hot reload, live control console, in-chat stats, self-update from GitHub. Remote control from Android via [VEA Control Center](https://github.com/anargya-anubhawa/VEA-Control-Center-Android). |
 | **Extras** | WhatsApp ⇄ Minecraft XMPP bridge, BMKG earthquake info, scheduled messages, federation between bot instances. |
 
 Core mechanics:
@@ -108,6 +117,7 @@ All tunables live in two places:
 | Variable | Default | Description |
 | --- | --- | --- |
 | `BOT_NAME` | `VEA` | Bot display name |
+| `BOT_VERSION` | `2.0.0` | Version shown in `.menu`, `.botinfo` and the control panel |
 | `OWNER_NAME` | `Owner` | Owner display name |
 | `OWNER_NUMBER` | — | Comma-separated owner numbers (digits only, country code) |
 | `USE_PAIRING_CODE` | `true` | `true` = pairing code, `false` = QR |
@@ -759,6 +769,45 @@ db.resetCommandStats();
 
 ---
 
+## Control Center (Android)
+
+**VEA Control Center** is a native Android companion app that drives a running
+VEA bot on your VPS over **SSH** — no bot port is exposed to the internet.
+
+- **Repository:** [`anargya-anubhawa/VEA-Control-Center-Android`](https://github.com/anargya-anubhawa/VEA-Control-Center-Android)
+- Terminal (live PTY), logs (tmux / log file / journald / custom), remote
+  shell and JS `eval` inside the running bot, bot restart/stop, and management
+  panels.
+- Kotlin + Jetpack Compose, Material 3, minSdk 26 / target 35.
+
+### How it connects
+
+```
+ VEA Control Center (Android)  ──SSH──▶  VPS
+                                    └─ node socket bridge ──▶ /tmp/vea-console.sock
+                                                              (lib/control-server.js
+                                                               + lib/control-ext.js)
+```
+
+The app opens an SSH connection and runs a tiny `node` bridge over an exec
+channel (SSH cannot open a Unix socket directly). Requests and responses are
+newline-delimited JSON-RPC, answered by `lib/control-ext.js`.
+
+### Bot-side requirements
+
+| Requirement | Notes |
+| --- | --- |
+| `lib/control-server.js` | Starts the local socket on boot (skipped with `NO_CONSOLE=1`). |
+| `lib/control-ext.js` | Implements the extended RPC commands the panels use. |
+| `CONSOLE_PIPE` | Socket path; defaults to `/tmp/vea-console.sock`. |
+| Restart after deploy | An updated `control-ext.js` only takes effect after a bot restart. |
+
+If the bot is older than the app, panels report `unknown request: <cmd>` and
+nothing crashes — redeploy `lib/control-ext.js` and restart to pick up missing
+commands.
+
+---
+
 ## Troubleshooting
 
 **`npm.ps1` cannot be loaded / execution policy error (Windows)**
@@ -881,6 +930,12 @@ VEA/
 
 ---
 
+## Changelog
+
+See [CHANGELOG.md](CHANGELOG.md) for release notes. Current release: **2.0.0**.
+
+---
+
 ## License
 
-ISC — see [LICENSE](LICENSE).
+ISC — see [LICENSE](LICENSE). Copyright (c) 2025 anargya prima anubhawa.
