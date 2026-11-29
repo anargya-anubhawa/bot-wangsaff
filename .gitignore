@@ -10,8 +10,17 @@ database/
 session/
 storage/session/
 
+# parser debug artifacts (raw event log contains real JIDs / phone numbers)
+PARSESTIKER/
+
 # env
 .env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
 
 # logs & temp
 *.log
