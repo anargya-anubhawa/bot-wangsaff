@@ -16,7 +16,7 @@ import { getCategories, getCommandsByCategory } from "../../lib/plugins.js";
 import { getBannerImage } from "../../lib/asset-manager.js";
 import { formatUptime, toSmallCaps } from "../../lib/formatter.js";
 import { getTimeGreeting } from "../../lib/time.js";
-import { saluranCtx, interactiveContextInfo, sendLinkPreview } from "../../lib/context.js";
+import { saluranCtx, interactiveContextInfo, sendBanner } from "../../lib/context.js";
 import { interactiveRelayNodes } from "../../lib/socket.js";
 import { logger } from "../../lib/logger.js";
 import { categoryEmoji, categoryLabel, visibleCategories } from "./category.js";
@@ -191,8 +191,8 @@ async function sendMenu(m, { sock, config, bannerImage, style, body, rows, prefi
     }
   }
 
-  /* Fallback B — the link-preview card, then a plain reply. */
-  const sent = await sendLinkPreview(sock, m, {
+  /* Fallback B — the banner through `sendBanner`, then a plain reply. */
+  const sent = await sendBanner(sock, m, {
     text: body,
     title: botName,
     description: config.channel?.name || "",

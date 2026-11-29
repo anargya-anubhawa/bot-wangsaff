@@ -40,7 +40,21 @@ function makeSock() {
       sent.push({ jid, content });
       return { key: { id: `m${sent.length}` } };
     },
+    prepareMedia: async () => ({ imageMessage: { url: "u", mimetype: "image/jpeg" } }),
+    relayMessage: async (jid, message) => {
+      sent.push({ jid, message });
+      return `r${sent.length}`;
+    },
   };
+}
+
+/**
+ * The notice is a banner photo when the media layer is available (caption text)
+ * and a plain text message otherwise. Normalising here keeps the assertions
+ * focused on the wording rather than the envelope.
+ */
+function noticeText(entry) {
+  return entry.content?.text ?? entry.content?.caption ?? entry.message?.imageMessage?.caption ?? "";
 }
 
 function reset() {
@@ -85,9 +99,10 @@ await test("online: one notice to the panel, saying the bot is active", async ()
   setDefaultLogPanel(PANEL);
   const sock = makeSock();
   assert.equal(await lc.notifyOnline(sock), true);
-  assert.equal(sock.sent.length, 1);
+  assert.equal(sock.sent.length, 1, "the notice must be ONE message");
   assert.equal(sock.sent[0].jid, PANEL);
-  const text = sock.sent[0].content.text;
+  assert.ok(sock.sent[0].content.image, "the online notice travels as a banner photo");
+  const text = noticeText(sock.sent[0]);
   assert.match(text, /BOT AKTIF/i, `got: ${text}`);
   assert.match(text, /Online/, `got: ${text}`);
   assert.ok(text.includes(config.bot?.name || "VEA"), "the bot name must be shown");
@@ -103,7 +118,7 @@ await test("shutdown: one notice to the panel, saying shutting down", async () =
   assert.equal(await lc.notifyShutdown({ reason: "SIGTERM", uptimeMs: 3_720_000 }, sock), true);
   assert.equal(sock.sent.length, 1);
   assert.equal(sock.sent[0].jid, PANEL);
-  const text = sock.sent[0].content.text;
+  const text = noticeText(sock.sent[0]);
   assert.match(text, /SHUTTING DOWN/i, `got: ${text}`);
   assert.match(text, /SIGTERM/, "the reason must be shown");
   assert.match(text, /1h 2m/, `uptime must be rendered, got: ${text}`);
@@ -115,7 +130,7 @@ await test("shutdown: a restart says the bot will come back", async () => {
   setDefaultLogPanel(PANEL);
   const sock = makeSock();
   await lc.notifyShutdown({ reason: "restart", restart: true }, sock);
-  const text = sock.sent[0].content.text;
+  const text = noticeText(sock.sent[0]);
   assert.match(text, /kembali/i, `got: ${text}`);
   reset();
 });
@@ -125,7 +140,7 @@ await test("shutdown: a permanent stop does not promise a comeback", async () =>
   setDefaultLogPanel(PANEL);
   const sock = makeSock();
   await lc.notifyShutdown({ reason: "SIGINT", restart: false }, sock);
-  const text = sock.sent[0].content.text;
+  const text = noticeText(sock.sent[0]);
   assert.doesNotMatch(text, /kembali/i, `got: ${text}`);
   reset();
 });
@@ -137,6 +152,12 @@ await test("a sending failure never throws (a shutdown must not be blocked)", as
   setDefaultLogPanel(PANEL);
   const sock = {
     sendMessage: async () => {
+      throw new Error("network down");
+    },
+    prepareMedia: async () => {
+      throw new Error("network down");
+    },
+    relayMessage: async () => {
       throw new Error("network down");
     },
   };

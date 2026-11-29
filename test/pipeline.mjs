@@ -182,6 +182,27 @@ await test("menu preview style keeps one message and leads with the link", async
   }
 });
 
+/* 2f. .allmenu is ONE banner message with buttons — never a preview card + a
+   second button bubble, and never a link-preview render. */
+await test("allmenu sends banner + buttons as a single message, no link preview", async () => {
+  const { sock, sent } = makeSock();
+  sock.prepareMedia = async () => ({ imageMessage: { url: "https://example.com/x.jpg" } });
+  await messageHandler(rawMsg(".allmenu main"), sock);
+
+  assert.strictEqual(sent.length, 1, `expected exactly one send, got ${sent.length}`);
+  const inner = sent[0].relayed?.viewOnceMessage?.message;
+  assert.ok(inner?.interactiveMessage, "the single send must be the interactive message");
+  assert.ok(
+    !sent[0].relayed?.extendedTextMessage,
+    "a link-preview card must never be sent",
+  );
+  const header = inner.interactiveMessage.header;
+  assert.strictEqual(header.hasMediaAttachment, true, "banner image must be in the header");
+  assert.ok(header.imageMessage, "header must carry the banner imageMessage");
+  const names = inner.interactiveMessage.nativeFlowMessage.buttons.map((b) => b.name);
+  assert.ok(names.includes("quick_reply"), `expected a quick_reply button, got ${JSON.stringify(names)}`);
+});
+
 /* 3. unknown command -> suggestion */
 await test("unknown command hint", async () => {
   const { sock, sent } = makeSock();

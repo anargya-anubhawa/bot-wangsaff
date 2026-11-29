@@ -15,7 +15,7 @@ import { getSocket } from "../../core/connection.js";
 import { formatFull } from "../../lib/time.js";
 import { humanBytes, humanUptime, getRuntimeInfo, getDiskInfo, getMemoryInfo, getLoadAvg } from "../../lib/system-info.js";
 
-import { sendLinkPreview } from "../../lib/context.js";
+import { sendBanner } from "../../lib/context.js";
 
 const pluginConfig = {
   name: "botinfo",
@@ -74,7 +74,7 @@ async function handler(m, { sock, db, uptime, config }) {
     `> Server detail: \`${prefix}vpsinfo\`\n` +
     `> Menu: \`${prefix}menu\``;
 
-  await sendLinkPreview(sock, m, {
+  await sendBanner(sock, m, {
     text,
     title: config.bot?.name || "VEA",
     description: config.channel?.name || "",

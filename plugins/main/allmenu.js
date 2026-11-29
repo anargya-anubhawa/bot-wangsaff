@@ -8,7 +8,7 @@ import { getCasesByCategory } from "../../case/index.js";
 import { getCategories, getCommandsByCategory, getPlugin } from "../../lib/plugins.js";
 import { getBannerImage } from "../../lib/asset-manager.js";
 import { toSmallCaps } from "../../lib/formatter.js";
-import { saluranCtx, interactiveContextInfo, sendLinkPreview } from "../../lib/context.js";
+import { saluranCtx, interactiveContextInfo, sendBanner } from "../../lib/context.js";
 import { interactiveRelayNodes } from "../../lib/socket.js";
 import { categoryLabel, isCategoryVisible, visibleCategories } from "./category.js";
 
@@ -45,9 +45,12 @@ function box(title, lines) {
   return text;
 }
 
+/* ONE message: banner header + body + buttons. `.allmenu` used to send the list
+   as a separate link-preview card followed by a second, image-only button
+   bubble — that double message is gone. */
 async function sendInteractive(sock, m, config, text, extraButtons = []) {
-  const imageBuffer = await getBannerImage().then((r) => r.buffer);
-  const media = await sock.prepareMedia({ image: imageBuffer });
+  const imageBuffer = await getBannerImage().then((r) => r.buffer).catch(() => null);
+  const media = await sock.prepareMedia({ image: imageBuffer }).catch(() => null);
   await sock.relayMessage(
     m.chat,
     {
@@ -55,7 +58,12 @@ async function sendInteractive(sock, m, config, text, extraButtons = []) {
         message: {
           messageContextInfo: interactiveContextInfo(),
           interactiveMessage: {
-            header: { title: "", subtitle: "", hasMediaAttachment: true, imageMessage: media.imageMessage },
+            header: {
+              title: "",
+              subtitle: "",
+              hasMediaAttachment: !!media?.imageMessage,
+              ...(media?.imageMessage ? { imageMessage: media.imageMessage } : {}),
+            },
             body: { text },
             footer: { text: "Select a button below" },
             contextInfo: { ...saluranCtx(), mentionedJid: [m.sender] },
@@ -106,15 +114,11 @@ async function handler(m, { sock, config }) {
       if (!cmds.length) continue;
       text += box(toSmallCaps(categoryLabel(cat)), cmds.map((c) => `${prefix}${c}${commandSymbols(c)}`));
     }
-    await sendLinkPreview(sock, m, {
-      text,
-      title: config.bot?.name || "VEA",
-      description: config.channel?.name || "",
-    });
+    /* Single message: the full category list is the banner card's body. */
     try {
-      await sendInteractive(sock, m, config, "*Select a button below.*");
+      await sendInteractive(sock, m, config, text);
     } catch {
-      /* card above already carried the full list */
+      await sendBanner(sock, m, { text, title: config.bot?.name || "VEA" });
     }
     return;
   }
@@ -139,14 +143,9 @@ async function handler(m, { sock, config }) {
   let text = box(toSmallCaps(categoryLabel(matched)), allCmds.map((c) => `${prefix}${c}${commandSymbols(c)}`));
   text += `Total: \`${allCmds.length}\` commands`;
 
-  await sendLinkPreview(sock, m, {
-    text,
-    title: config.bot?.name || "VEA",
-    description: config.channel?.name || "",
-  });
-
+  /* Single message: the category list + buttons travel together. */
   try {
-    await sendInteractive(sock, m, config, "*Select a button below.*", [
+    await sendInteractive(sock, m, config, text, [
       {
         name: "quick_reply",
         buttonParamsJson: JSON.stringify({
@@ -156,7 +155,7 @@ async function handler(m, { sock, config }) {
       },
     ]);
   } catch {
-    /* card above already carried the list */
+    await sendBanner(sock, m, { text, title: config.bot?.name || "VEA" });
   }
 }
 

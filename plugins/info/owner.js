@@ -1,7 +1,7 @@
 /**
  * VEA — /owner
  */
-import { sendLinkPreview } from "../../lib/context.js";
+import { sendBanner } from "../../lib/context.js";
 
 const pluginConfig = {
   name: "owner",
@@ -26,7 +26,7 @@ async function handler(m, { sock, config }) {
   const text = `👑 *Bot Owner*\n\n> Name: *${config.owner?.name || "Owner"}*\n> Number: ${owners.map((n) => `+${n}`).join(", ")}`;
 
   try {
-    await sendLinkPreview(sock, m, {
+    await sendBanner(sock, m, {
       text,
       title: config.bot?.name || "VEA",
       description: config.channel?.name || "",
