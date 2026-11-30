@@ -982,6 +982,32 @@ Both are **per group** and off by default:
   media leaves the server. Thresholds live in `.env` (`NSFW_THRESHOLD`,
   `NSFW_CLASS_THRESHOLD`, `STICKER_AUDIO_*`).
 
+#### When nothing seems to happen
+
+Media moderation is intentionally conservative, so a hit can be skipped for
+several legitimate reasons. Everything below is logged, so check the console
+before assuming the feature is broken:
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| Nothing at all in a group with the feature on | the group is **not registered** and `MODERATION_SCOPE=registered` (the default). A one-time warning is logged | `.daftar` the group, or `.antinsfw scope public` |
+| Photos are scanned but stickers never are | stale process running older code | `.restart` |
+| A clear nude still passes | one class scored below the bar | lower `NSFW_CLASS_THRESHOLD` / `NSFW_THRESHOLD` |
+| Sound stickers are never caught | the WhatsApp proto drops `StickerMessage.audioMessage` (field 26) | fixed in this version — make sure `patchStickerAudio()` runs at boot |
+
+Two failure modes were fixed and are worth knowing about, because both made the
+features fail **silently**:
+
+- The local NSFW model used to be downloaded from the TensorFlow Hub CDN on
+  first use. On a server without outbound internet that fetch failed, every
+  classification degraded to "unavailable" and **no rule ever fired**. The
+  weights now load from the `nsfwjs` package on disk (no network at all);
+  `NSFW_MODEL` chooses `mobilenet_v2` (default) or `inception_v3`.
+- The bundled WhatsApp proto has no `audioMessage` field on `StickerMessage`, so
+  protobufjs discarded a sound sticker's audio while decoding — before any of
+  this code could look at it. `StickerMessage.decode` is now patched to recover
+  field 26, which is what makes `.antiaudio` able to see the audio at all.
+
 ---
 
 ## Changelog

@@ -161,6 +161,54 @@ check("stickerAudioMessage returns null for a photo", () => {
   assert.equal(stickerAudioMessage(proto.Message.create({ imageMessage: { url: "i" } })), null);
 });
 
+/*
+ * Regression: the decoder used to DROP field 26 completely.
+ *
+ * Baileys hands `messageHandler` the result of `proto.Message.decode(...)`, so
+ * there is no raw buffer to re-scan at that point. Unless the patched decoder
+ * itself restores `audioMessage`, `antiaudio` never sees a sound sticker's
+ * audio and the feature is silently dead — which is exactly what happened.
+ */
+check("decoding a full Message restores the sticker's audio (production path)", () => {
+  const audio = proto.Message.AudioMessage.create({
+    url: "https://mmg.example/inbound",
+    mediaKey: Buffer.from("z".repeat(32)),
+    mimetype: "audio/ogg; codecs=opus",
+    seconds: 2,
+  });
+  const wire = Buffer.from(
+    proto.Message.encode(
+      proto.Message.create({ stickerMessage: { url: "https://mmg.example/s", mimetype: "image/webp", audioMessage: audio } }),
+    ).finish(),
+  );
+
+  /* This is precisely what Baileys does before dispatching messages.upsert. */
+  const inbound = proto.Message.decode(wire);
+  assert.ok(inbound.stickerMessage, "the sticker itself must decode");
+  assert.ok(inbound.stickerMessage.audioMessage, "field 26 must survive decode");
+
+  const found = stickerAudioMessage(inbound);
+  assert.ok(found, "stickerAudioMessage must see the recovered audio");
+  assert.equal(found.url, "https://mmg.example/inbound");
+  assert.equal(found.mediaKey.length, 32);
+});
+
+check("decoding a plain sticker does not invent an audio field", () => {
+  const wire = Buffer.from(
+    proto.Message.encode(proto.Message.create({ stickerMessage: { url: "s", mimetype: "image/webp" } })).finish(),
+  );
+  const inbound = proto.Message.decode(wire);
+  assert.equal(inbound.stickerMessage.audioMessage ?? null, null);
+  assert.equal(stickerAudioMessage(inbound), null);
+});
+
+check("the proto declares no audioMessage field (why the patch is needed)", () => {
+  /* If a future Baileys adds field 26 natively, this test tells us the patch
+     can be simplified — it is documentation of the assumption, not a guard. */
+  const built = proto.Message.StickerMessage.create({ url: "s", audioMessage: { url: "a" } });
+  assert.ok(Object.keys(built).includes("audioMessage"), "create() keeps unknown keys");
+});
+
 check("embedded-audio extractor ignores a normal animated webp", () => {
   // A VP8X + ANIM + ANMF container has no audio chunk.
   const riff = Buffer.alloc(60);

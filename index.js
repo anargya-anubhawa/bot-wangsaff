@@ -13,6 +13,7 @@ import "./lib/env.js";
 import fs from "fs";
 import path from "path";
 import config from "./config.js";
+import { patchStickerAudio } from "./lib/patchStickerAudio.js";
 import { banner, logger } from "./lib/logger.js";
 import { initDatabase } from "./lib/database.js";
 import { preloadAssets } from "./lib/asset-manager.js";
@@ -151,6 +152,14 @@ async function boot({ showBanner = true } = {}) {
   }
 
   ensureDirs();
+
+  /*
+   * Patch the StickerMessage proto BEFORE any message is decoded. Baileys reads
+   * `StickerMessage` through `proto.Message.decode`, which silently drops the
+   * `audioMessage` field (26) the proto does not declare — so without this the
+   * `antiaudio` detector never sees a sound sticker's audio at all.
+   */
+  patchStickerAudio();
 
   logger.info("initializing database…");
   await initDatabase(config.database?.path || "./database/main");
