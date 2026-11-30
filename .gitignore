@@ -34,6 +34,8 @@ altheora-report.json
 features-report.json
 xmpp-report.json
 stats-report.json
+sticker-audio-report.json
+antinsfw-report.json
 
 .opencode
 AGENTS.md

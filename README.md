@@ -325,7 +325,7 @@ the authoritative source is the plugin tree itself. The bot's `.menu` /
 | PDF tools | `plugins/pdf-tools/` | `pdf` (→ PDF), `pdfto` (PDF → format) |
 | Altheora | `plugins/altheora/` | `altheora` — native-flow document menu |
 | Tools | `plugins/tools/` | `rvo`, `readqr`, `readmore`, `linkid`, `getpp`, `getppgc`, `tempmail`, `ban-wa`, spam helpers |
-| Security | `plugins/security/` | `antilink`, `antivirtex`, `antinsfw`, `antibot`, `anticulik`, `antijudol`, `blacklist` |
+| Security | `plugins/security/` | `antilink`, `antivirtex`, `antinsfw`, `antiaudio`, `antibot`, `anticulik`, `antijudol`, `blacklist` |
 | Cek | `plugins/cek/` | ~48 fun "cek" personality/fortune commands |
 | Game | `plugins/game/` | `catur`/`chess`, `tictactoe`, `ulartangga`, `werewolf`, `minecraft`, ~40 quiz families, `akinator` |
 | Utility | `plugins/utility/` | `tts`, `translate`, `qr`, `calculator`, `shorten`, `report`, `purge`, `parse` |
@@ -928,6 +928,33 @@ VEA/
 - If you fork this repo, **re-check `.env.example` for secrets before opening a
   PR**. Some historical keys that shipped with the original VEA core were
   removed from this file — if you have a fork from before, rotate them.
+
+### Media moderation (`antinsfw` / `antiaudio`)
+
+| Command | Covers | Action |
+|---|---|---|
+| `.antinsfw` | photos, videos, stickers (static + animated) | delete, or warn when the bot is not admin |
+| `.antiaudio` | **audio inside sound stickers**: ear rape + NSFW moaning | `warn` (default) or `del`, per group |
+
+Both are **per group** and off by default:
+
+```
+.antinsfw on                        .antiaudio on          # warn mode (safe default)
+.antinsfw off                       .antiaudio del         # delete + notify
+.antinsfw scope registered|public   .antiaudio strict on   # NSFW verdict without visual proof
+.antinsfw kelas-a on                .antiaudio target all|earrape|nsfw
+```
+
+- **Bot not an admin** → the message cannot be deleted, so the bot posts a
+  **warning** instead. It never silently ignores a hit and never claims a
+  deletion that did not happen.
+- **Scan scope** (`.antinsfw scope`) is global and defaults to `registered`:
+  only groups registered with `.daftar` are scanned. Set `public` to scan every
+  group the bot is in. The per-group toggles must still be enabled.
+- `.antiaudio` is **not** governed by the `antinsfw` toggle — it has its own mode.
+- Detection is on-device and offline (nsfwjs + a pure-DSP audio analyser), so no
+  media leaves the server. Thresholds live in `.env` (`NSFW_THRESHOLD`,
+  `NSFW_CLASS_THRESHOLD`, `STICKER_AUDIO_*`).
 
 ---
 

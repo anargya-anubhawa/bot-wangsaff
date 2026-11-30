@@ -174,6 +174,7 @@ await test("all new commands registered", async () => {
     "whitelist", "enablecmd", "disablecmd", "cmdaccess", "allowadmin",
     "fedcreate", "fedjoin", "fedleave", "fed",
     "antilink", "antivirtex", "antinsfw", "antivirtexdm", "blacklist", "unblacklist", "blacklists",
+    "antiaudio", "antistikeraudio",
     "addfilter", "delfilter", "filters", "filtercd",
     "schedule", "schedules", "unschedule", "settimezone",
     "commandcd", "bulkdelay", "bulkdelaystatus", "presencesim", "presencedelay", "presencestatus",
@@ -194,6 +195,47 @@ await test("help resolves for every command", async () => {
     const detail = buildCommandHelp(name, ".");
     assert.ok(detail && detail.includes(name), `help missing for ${name}`);
   }
+});
+
+await test("media moderation commands are documented in .help", async () => {
+  const { buildCommandHelp } = await import("../lib/help.js");
+  const { getPlugin } = await import("../lib/plugins.js");
+
+  /* Each subcommand must appear in the help card, not just the bare toggle —
+     `.antiaudio strict`, `.antiaudio target` and `.antinsfw scope` are easy to
+     forget and were undocumented before. */
+  const expectations = {
+    antiaudio: ["strict", "target", "earrape", "nsfw", "warn", "del"],
+    antinsfw: ["scope", "registered", "public", "on", "off"],
+  };
+  for (const [name, tokens] of Object.entries(expectations)) {
+    const detail = buildCommandHelp(name, ".");
+    assert.ok(detail, `.help ${name} must render a card`);
+    for (const token of tokens) {
+      assert.ok(
+        detail.includes(token),
+        `.help ${name} must document "${token}"`,
+      );
+    }
+    const cfg = getPlugin(name)?.config || {};
+    assert.ok(Array.isArray(cfg.parameters) && cfg.parameters.length >= 2, `${name} must declare parameters`);
+    assert.ok(cfg.notes, `${name} must carry notes`);
+  }
+});
+
+await test("both media commands are listed by .allmenu security", async () => {
+  const { getCommandsByCategory } = await import("../lib/plugins.js");
+  const { isCategoryVisible } = await import("../plugins/main/category.js");
+  const byCategory = getCommandsByCategory();
+  const security = byCategory.security || [];
+  assert.ok(security.includes("antinsfw"), "antinsfw must be listed under Security");
+  assert.ok(security.includes("antiaudio"), "antiaudio must be listed under Security");
+  assert.equal(isCategoryVisible("security", { isOwner: true }), true);
+  assert.equal(
+    isCategoryVisible("security", { isOwner: false }),
+    false,
+    "Security is owner-only, so a non-owner must not see the list",
+  );
 });
 
 /* ─────────────────── 2. permission tiers ─────────────────── */
@@ -1206,6 +1248,8 @@ await test("nsfw remote backend takes precedence and drives deletion", async () 
   try {
     const chat = "20000@g.us";
     db.setGroup(chat, { antinsfw: true });
+    // Scan scope defaults to registered groups, so the group must be registered.
+    db.registerGroup(chat, { name: "Remote NSFW Test", alias: "remotensfw" });
     const buffer = await sharp({
       create: { width: 64, height: 64, channels: 3, background: { r: 10, g: 10, b: 10 } },
     })
@@ -1238,12 +1282,74 @@ await test("nsfw remote backend takes precedence and drives deletion", async () 
   }
 });
 
+await test("antiaudio deletes an ear-rape sound sticker in del mode", async () => {
+  const { proto } = await import("@whiskeysockets/baileys");
+  const { patchStickerAudio } = await import("../lib/patchStickerAudio.js");
+  patchStickerAudio();
+  const fsmod = await import("fs");
+  const earrapeAudio = fsmod.readFileSync("test/fixtures/audio-earrape.ogg");
+
+  const chat = "20002@g.us";
+  db.setGroup(chat, { antiaudio: "del" });
+  db.registerGroup(chat, { name: "Sticker Audio Test", alias: "stkaudio" });
+  const { sock, sent } = makeSock();
+
+  // A real sound sticker: audio lives in stickerMessage.audioMessage (field 26).
+  const message = proto.Message.create({
+    stickerMessage: {
+      url: "https://mmg.example/sticker",
+      mimetype: "image/webp",
+      isAnimated: true,
+      width: 512,
+      height: 512,
+      audioMessage: proto.Message.AudioMessage.create({
+        url: "https://mmg.example/audio",
+        mediaKey: Buffer.from("k".repeat(32)),
+        mimetype: "audio/ogg; codecs=opus",
+        seconds: 1,
+      }),
+    },
+  });
+
+  const raw = {
+    key: { remoteJid: chat, fromMe: false, id: "STKMSG1", participant: USER },
+    message,
+    messageTimestamp: Math.floor(Date.now() / 1000),
+    pushName: "Tester",
+  };
+
+  const moderation = await import("../lib/moderation.js");
+  const m = {
+    isGroup: true,
+    isOwner: false,
+    isAdmin: false,
+    isBotAdmin: true,
+    fromMe: false,
+    chat,
+    sender: USER,
+    key: raw.key,
+    id: "STKMSG1",
+    isSticker: true,
+    type: "stickerMessage",
+    message,
+    raw,
+    body: "",
+    text: "",
+    // Test seam: supplies decoded audio without a network round-trip.
+    _audioStub: earrapeAudio,
+  };
+  const actioned = await moderation.runStickerAudioCheck(m, sock, db.getGroup(chat));
+  assert.equal(actioned, true, "ear-rape sticker must be actioned in del mode");
+  assert.ok(sent.some((s) => s.content?.delete), "the sticker must be deleted");
+});
+
 await test("antinsfw leaves a safe image alone", async () => {
   const { runModeration } = await import("../lib/moderation.js");
   const sharp = (await import("sharp")).default;
   delete process.env.NSFW_API_URL;
   const chat = "20001@g.us";
   db.setGroup(chat, { antinsfw: true });
+  db.registerGroup(chat, { name: "Safe Image Test", alias: "safeimg" });
   const buffer = await sharp({
     create: { width: 224, height: 224, channels: 3, background: { r: 128, g: 128, b: 128 } },
   })
