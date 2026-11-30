@@ -153,6 +153,32 @@ mode, moderation and console blocks.
 Missing menu/thumbnail assets fall back to a generated placeholder, so the UI
 never breaks even with no media supplied.
 
+### Syncing `.env` after an update (`.syncenv`)
+
+When `.update` brings in new features, `.env.example` may gain keys your `.env`
+does not have yet. `.syncenv` (owner only) fills that gap **without ever touching
+a value you already set**:
+
+```bash
+.syncenv          # add the missing keys and report what changed
+.syncenv check    # dry run — list what would be added, write nothing
+.syncenv list     # keys that exist only in your .env
+```
+
+The rules are deliberately one-way:
+
+- **Existing values are never modified or removed** — not even when the example
+  suggests a different default. Your `.env` always wins.
+- Missing keys are **appended at the end**, together with the comment block that
+  introduces them in `.env.example`, so the new setting is documented where you
+  will read it.
+- Keys that exist **only in your `.env`** (custom or legacy settings) are left
+  alone and reported by `.syncenv list`.
+- A **`.env.bak`** backup is written before the first change, and a second run
+  is a no-op.
+
+New values take effect after `.restart`.
+
 ### API keys
 
 Third-party credentials live in `.env` only. Every key is optional; an empty
@@ -333,7 +359,7 @@ the authoritative source is the plugin tree itself. The bot's `.menu` /
 | User | `plugins/user/` | `daftar`, `profile` |
 | Bot config | `plugins/bot-config/` | `allowadmin`, `whitelist`, `enable`/`disable`, `presence`, `quotelimit`, bulk delay |
 | Federation | `plugins/federation/` | `fed` (create/join/list/leave), `fban` |
-| Owner | `plugins/owner/` | `mode`, `silent`, `prefix`, `ban`, `unban`, `reload`, `restart`, `update`, `backup`, `xmpp` |
+| Owner | `plugins/owner/` | `mode`, `silent`, `prefix`, `ban`, `unban`, `reload`, `restart`, `update`, `backup`, `syncenv`, `xmpp` |
 
 ### Bare-command usage cards
 

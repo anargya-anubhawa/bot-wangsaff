@@ -179,6 +179,7 @@ await test("all new commands registered", async () => {
     "schedule", "schedules", "unschedule", "settimezone",
     "commandcd", "bulkdelay", "bulkdelaystatus", "presencesim", "presencedelay", "presencestatus",
     "quotelimit", "revokelimit", "revokelimitstatus", "vpsinfo", "copy",
+    "syncenv",
     "logscope", "rvoscope",
     "report", "purge", "help", "leave", "daftar", "profile",
     "animsticker", "animstickeroptions", "getvo", "getdeleted", "tovideo",
