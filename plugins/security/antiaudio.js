@@ -3,7 +3,8 @@
  *
  * Moderasi audio STIKER SUARA (sound sticker WhatsApp):
  *
- *   - EAR RAPE  : volume ekstrem, clipping, ledakan suara mendadak, nada menusuk
+ *   - EAR RAPE  : volume ekstrem (relatif ke suara bicara), level melewati batas,
+ *                 clipping, ledakan suara mendadak, nada menusuk
  *   - NSFW      : suara desah / moaning (heuristik akustik + veto visual nsfwjs)
  *
  * Mode aksi bisa dipilih per grup:
@@ -49,7 +50,7 @@ const pluginConfig = {
     { name: "grup", description: "Alias/nomor grup lain untuk diatur dari jauh (opsional, default grup ini)" },
   ],
   notes:
-    "Memeriksa audio di dalam stiker suara saja. Ear rape dinilai dari audio (clipping, volume ekstrem, ledakan suara, nada menusuk). NSFW memakai dua kunci: audio terdeteksi desah DAN visual nsfwjs NSFW; audio saja hanya ditindak bila `strict on`. Bila bot bukan admin, pesan tidak dihapus — hanya peringatan. Scan hanya berlaku di grup yang terdaftar, kecuali `.antinsfw scope public`.",
+    "Memeriksa audio di dalam stiker suara saja. Ear rape dinilai dari audio dengan dua keluarga bukti: absolut (clipping, level melewati batas) dan relatif (volume jauh di atas suara bicara normal, diukur sebagai kelebihan dB terhadap ~-26 dBFS), ditambah ledakan suara dan nada menusuk. Karena WhatsApp meng-encode ulang stiker ke Opus, clipping sering hilang — deteksi tidak bergantung pada clipping. NSFW memakai dua kunci: audio terdeteksi desah DAN visual nsfwjs NSFW; audio saja hanya ditindak bila `strict on`. Bila bot bukan admin, pesan tidak dihapus — hanya peringatan. Scan hanya berlaku di grup yang terdaftar, kecuali `.antinsfw scope public`.",
   permission: "all",
   cooldown: 5,
   isEnabled: true,

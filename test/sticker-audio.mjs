@@ -83,6 +83,19 @@ const earrape = await analyseAudioBuffer(fixture("audio-earrape.ogg"));
 const moan = await analyseAudioBuffer(fixture("audio-moan.ogg"));
 const music = await analyseAudioBuffer(fixture("audio-music.ogg"));
 
+/*
+ * Regression fixtures for the "loudness is absolute" bug.
+ *
+ * `audio-loud-noclip.ogg` is a deafening sticker (RMS ~-6.5 dBFS, ~19 dB above
+ * ordinary speech) that WhatsApp's Opus re-encode leaves WITHOUT hard clipping
+ * (clipRatio ~0.02, just under the threshold). Before the fix no indicator
+ * could fire on it: `loudness` demanded rmsDb >= -3 AND clipping, and the rest
+ * demanded near-0 dBFS peaks. This is the shape of every real inbound ear rape
+ * sticker, so it is the fixture that would have caught the bug.
+ */
+const loudNoClip = await analyseAudioBuffer(fixture("audio-loud-noclip.ogg"));
+const normalMusic = await analyseAudioBuffer(fixture("audio-normal-music.ogg"));
+
 await checkAsync("ear rape audio is flagged as earrape", () => {
   assert.equal(earrape.available, true, "audio must decode");
   assert.equal(earrape.earrape.flagged, true, "ear rape must be flagged");
@@ -107,6 +120,40 @@ await checkAsync("metrics are exposed for logs", () => {
   for (const key of ["rmsDb", "peakDb", "clipRatio", "crestJumpDb", "duration"]) {
     assert.ok(Number.isFinite(earrape.metrics[key]), `metric ${key} missing`);
   }
+});
+
+/*
+ * REGRESSION — the reason earrape detection "did nothing" in the field.
+ *
+ * A loud sticker that WhatsApp re-encoded (no hard clipping, peak barely above
+ * full scale) produced NO reasons at all, because every level test demanded
+ * near-0 dBFS samples. Loudness is now judged relative to speech (`loudExcessDb`)
+ * and `over_level` is its own indicator, so this case must flag.
+ */
+await checkAsync("a loud sticker WITHOUT clipping is flagged (regression)", () => {
+  assert.equal(loudNoClip.available, true, "fixture must decode");
+  assert.equal(loudNoClip.earrape.flagged, true, `loud-but-unclipped audio must flag; metrics ${JSON.stringify(loudNoClip.metrics)}`);
+  assert.ok(
+    loudNoClip.earrape.reasons.includes("loudness") || loudNoClip.earrape.reasons.includes("over_level"),
+    `expected loudness/over_level, got ${JSON.stringify(loudNoClip.earrape.reasons)}`,
+  );
+  // Guard the premise: the fixture really does stay under the clipping threshold.
+  assert.ok(
+    loudNoClip.metrics.clipRatio < 0.02,
+    `fixture must NOT be clipping, clipRatio=${loudNoClip.metrics.clipRatio}`,
+  );
+});
+
+await checkAsync("loudness is measured relative to speech, not to full scale", () => {
+  assert.ok(
+    loudNoClip.metrics.loudExcessDb >= 15,
+    `a deafening sticker must sit far above the speech reference, got ${loudNoClip.metrics.loudExcessDb} dB`,
+  );
+});
+
+await checkAsync("normally-recorded music is still not flagged (no false positive)", () => {
+  assert.equal(normalMusic.earrape.flagged, false, `normal music flagged: ${JSON.stringify(normalMusic.earrape.reasons)}`);
+  assert.equal(normalMusic.moan.flagged, false, `normal music flagged as moan: ${normalMusic.moan.score}`);
 });
 
 await checkAsync("empty/garbage audio degrades to unavailable", async () => {
@@ -193,6 +240,47 @@ check("decoding a full Message restores the sticker's audio (production path)", 
   assert.equal(found.mediaKey.length, 32);
 });
 
+/*
+ * The recovered audio must be DOWNLOADABLE, i.e. every credential the encrypted
+ * media downloader needs has to survive the round trip. A test that only checks
+ * `url` would pass on an AudioMessage we can never fetch, which looks exactly
+ * like "extraction works" while `downloadSubMessage` silently returns null and
+ * the sticker goes unscanned.
+ */
+check("the recovered audio keeps every download credential", () => {
+  const sent = {
+    url: "https://mmg.whatsapp.net/o1/v/t62/ABCD",
+    directPath: "/o1/v/t62/ABCD",
+    mediaKey: Buffer.from("q".repeat(32)),
+    fileSha256: Buffer.from("a".repeat(32)),
+    fileEncSha256: Buffer.from("b".repeat(32)),
+    mimetype: "audio/ogg; codecs=opus",
+    seconds: 7,
+    fileLength: "524288",
+    mediaKeyTimestamp: 1700000000,
+  };
+  const wire = Buffer.from(
+    proto.Message.encode(
+      proto.Message.create({
+        stickerMessage: { url: "https://mmg.example/s", mimetype: "image/webp", isAnimated: true, audioMessage: sent },
+      }),
+    ).finish(),
+  );
+
+  const found = stickerAudioMessage(proto.Message.decode(wire));
+  assert.ok(found, "audio must be recovered from the production decode path");
+  for (const key of ["url", "directPath", "mimetype", "fileLength"]) {
+    assert.equal(found[key], sent[key], `credential "${key}" lost in the round trip`);
+  }
+  assert.equal(found.seconds, sent.seconds, "duration must survive");
+  assert.equal(found.mediaKey?.length, 32, "mediaKey must survive as 32 bytes");
+  assert.equal(found.fileSha256?.length, 32, "fileSha256 must survive");
+  assert.equal(found.fileEncSha256?.length, 32, "fileEncSha256 must survive");
+
+  /* A downloader needs mediaKey + directPath + url together. */
+  assert.ok(found.mediaKey && found.directPath && found.url, "audio must be downloadable");
+});
+
 check("decoding a plain sticker does not invent an audio field", () => {
   const wire = Buffer.from(
     proto.Message.encode(proto.Message.create({ stickerMessage: { url: "s", mimetype: "image/webp" } })).finish(),
@@ -255,6 +343,22 @@ check("target=earrape ignores moaning", () => {
 check("target=nsfw ignores ear rape", () => {
   const verdict = decideVerdict(earrape, null, { strict: true, target: "nsfw" });
   assert.equal(verdict.flagged, false);
+});
+
+check("a loud sticker without clipping is actioned end-to-end", () => {
+  const verdict = decideVerdict(loudNoClip, null, { strict: false, target: "all" });
+  assert.equal(verdict.flagged, true, "the field bug: this used to pass through silently");
+  assert.equal(verdict.reason, "earrape");
+});
+
+check("reasons are described with a label for over_level", () => {
+  const verdict = decideVerdict(
+    { earrape: { flagged: true, reasons: ["over_level", "loudness"] }, moan: { score: 0 } },
+    null,
+    { target: "all" },
+  );
+  assert.ok(!/over_level/.test(verdict.detail), "a raw reason key must not leak into the notice");
+  assert.ok(/batas/i.test(verdict.detail), `unexpected detail: ${verdict.detail}`);
 });
 
 check("music is never actioned", () => {
