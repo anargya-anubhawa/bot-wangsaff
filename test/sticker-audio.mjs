@@ -467,6 +467,7 @@ async function runCmd(body) {
 }
 
 await checkAsync("`.antiaudio on` enables warn mode", async () => {
+  db.registerGroup(CHAT, { name: "Sticker Audio Cmd", alias: "sacmd" });
   await runCmd("antiaudio on");
   assert.equal(db.getGroup(CHAT).antiaudio, "warn");
 });
@@ -500,6 +501,49 @@ await checkAsync("`.antiaudio target bogus` is rejected", async () => {
 await checkAsync("`.antiaudio` with no args shows status", async () => {
   const text = await runCmd("antiaudio");
   assert.ok(/Antiaudio/.test(text), "status card expected");
+});
+
+/* ── registration requirement + per-feature public ── */
+
+const UNREG_CMD_CHAT = "628000000700-1600000000@g.us";
+
+async function runCmdIn(chat, body) {
+  cmdSent.length = 0;
+  const parts = body.split(" ").filter(Boolean);
+  const args = parts[0] === "antiaudio" ? parts.slice(1) : parts;
+  await plugin.handler(
+    {
+      chat,
+      sender: ADMIN,
+      isGroup: true,
+      isOwner: false,
+      isAdmin: true,
+      prefix: ".",
+      command: "antiaudio",
+      args,
+      body: `.${body}`,
+      reply: async (text) => cmdSent.push({ jid: chat, content: { text } }),
+      react: async () => {},
+    },
+    ctx,
+  );
+  return cmdSent.map((s) => s.content?.text || "").join("\n");
+}
+
+db.setGroup(UNREG_CMD_CHAT, { antiaudio: "off" });
+
+await checkAsync("`.antiaudio on` is refused in an UNREGISTERED group", async () => {
+  const text = await runCmdIn(UNREG_CMD_CHAT, "antiaudio on");
+  assert.ok(/belum terdaftar|registergroup|public/i.test(text), `unexpected reply: ${text}`);
+  const mode = readAudioSettings(db.getGroup(UNREG_CMD_CHAT) || {}).mode;
+  assert.equal(mode, "off", "an unregistered group must not be switched on");
+});
+
+await checkAsync("`.antiaudio public` enables it in an UNREGISTERED group", async () => {
+  await runCmdIn(UNREG_CMD_CHAT, "antiaudio public");
+  const g = db.getGroup(UNREG_CMD_CHAT);
+  assert.equal(g.antiaudioPublic, true, "the per-feature public flag must be set");
+  assert.equal(g.antiaudio, "warn", "public implies warn mode by default");
 });
 
 /* ───────────────────── 5. pipeline behaviour ───────────────────── */
@@ -707,6 +751,17 @@ await checkAsync("scope=registered scans audio in a REGISTERED group", async () 
   assert.equal(actioned, true, "a registered group must be scanned");
   assert.ok(sent.some((s) => s.content?.delete), "the flagged sticker must be deleted");
   db.setGroup(SCOPE_CHAT, { antiaudio: "off" });
+});
+
+await checkAsync("a PUBLIC group is scanned even without registration", async () => {
+  setModerationScope("registered");
+  // UNREG_CMD_CHAT is not registered but has antiaudioPublic set by the command test.
+  db.setGroup(UNREG_CMD_CHAT, { antiaudio: "del", antiaudioPublic: true });
+  const { sock, sent } = moderationSock();
+  const actioned = await runModeration(audioMessage(UNREG_CMD_CHAT, "SA-PUB-1"), sock);
+  assert.equal(actioned, true, "public feature must run in an unregistered group");
+  assert.ok(sent.some((s) => s.content?.delete), "the flagged sticker must be deleted");
+  db.setGroup(UNREG_CMD_CHAT, { antiaudio: "off", antiaudioPublic: false });
 });
 
 /* ───────────────────────────── report ───────────────────────────── */

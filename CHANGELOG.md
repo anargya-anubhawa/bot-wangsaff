@@ -7,6 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [Unreleased]
+
+### Added
+
+- **Google Cloud Vision Safe Search backend** for media moderation
+  (`lib/nsfw.js`). Set `GOOGLE_VISION_API_KEY` to classify images through
+  [`SAFE_SEARCH_DETECTION`](https://docs.cloud.google.com/vision/docs/detecting-safe-search);
+  it takes precedence over the external API and the on-device model. `adult` is
+  always checked at `GOOGLE_VISION_MIN_LIKELIHOOD` (default `POSSIBLE`); add
+  `racy`/`violence`/etc. via `GOOGLE_VISION_FLAG_CATEGORIES`. Video, GIF and
+  sticker frames are each classified, so cloud backends cover animated media too.
+- **Per-feature `public` mode** for `.antinsfw` and `.antiaudio`
+  (`.antinsfw public`, `.antiaudio public`). It runs *that* feature in *that*
+  group without registration — a granular alternative to the global
+  `.antinsfw scope public`.
+
+### Changed
+
+- `.antinsfw on` / `.antiaudio on` now **require a registered group**
+  (`.registergroup`). In an unregistered group the command is refused with a hint
+  to register first or switch the feature to `public`.
+
+---
+
 ## [2.0.0] — 2026-11-29
 
 The **VEA** release. Rebrands the project from GX-ID to VEA, turns the local

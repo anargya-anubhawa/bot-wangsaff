@@ -5,7 +5,11 @@
  *
  *   - EAR RAPE  : volume ekstrem (relatif ke suara bicara), level melewati batas,
  *                 clipping, ledakan suara mendadak, nada menusuk
- *   - NSFW      : suara desah / moaning (heuristik akustik + veto visual nsfwjs)
+ *   - NSFW      : suara desah / moaning (heuristik akustik + veto visual)
+ *
+ * The visual veto uses the same classifier backends as antinsfw:
+ * Google Vision Safe Search (`GOOGLE_VISION_API_KEY`), an external API
+ * (`NSFW_API_URL`), or the on-device `nsfwjs` model (default).
  *
  * Mode aksi bisa dipilih per grup:
  *
@@ -13,16 +17,22 @@
  *   .antiaudio warn      → beri peringatan, jangan hapus
  *   .antiaudio del       → hapus pesan stiker + beri tahu
  *   .antiaudio off       → matikan
+ *   .antiaudio public    → aktif + jalan TANPA perlu daftar (per-feature public)
  *
  * Opsi lain:
  *   .antiaudio strict on|off   → izinkan vonis NSFW walau visual tampak aman
  *   .antiaudio target <all|earrape|nsfw>
  *
+ * ── Scope: registration vs public ──
+ * `.antiaudio on` hanya BERJALAN di grup terdaftar. `.antiaudio public`
+ * mengaktifkan fitur ini di grup tersebut walau belum terdaftar.
+ *
  * Remote control: `.antiaudio kelas-a del` (permission dicek terhadap target).
  */
-import { resolveManagedTarget } from "../../lib/group-registry.js";
+import { resolveManagedTarget, isGroupRegistered } from "../../lib/group-registry.js";
 import { parseToggle, toggleLabel } from "../../lib/plugin-utils.js";
 import { getModerationScope } from "../../lib/settings.js";
+import { nsfwBackendLabel } from "../../lib/nsfw.js";
 import {
   readAudioSettings,
   AUDIO_MODES,
@@ -34,9 +44,10 @@ const pluginConfig = {
   alias: ["antistikeraudio", "larangstikeraudio", "nonaudio"],
   category: "security",
   description: "Peringatkan/hapus stiker suara earrape atau berisi desah NSFW",
-  usage: ".antiaudio [grup] <on|off|warn|del>",
+  usage: ".antiaudio [grup] <on|off|warn|del|public>",
   examples: [
     ".antiaudio on",
+    ".antiaudio public",
     ".antiaudio del",
     ".antiaudio off",
     ".antiaudio strict on",
@@ -44,13 +55,14 @@ const pluginConfig = {
     ".antiaudio kelas-a del",
   ],
   parameters: [
-    { name: "on|off|warn|del", description: "Mode aksi: aktif+warn (on), matikan (off), hanya peringatan (warn), hapus + beri tahu (del)" },
+    { name: "on|off|warn|del", description: "Mode aksi: aktif+warn (on), matikan (off), hanya peringatan (warn), hapus + beri tahu (del). `on` butuh grup terdaftar" },
+    { name: "public", description: "Aktifkan di grup ini TANPA perlu daftar (per-feature public)" },
     { name: "strict on|off", description: "Mode ketat: vonis NSFW tetap berlaku walau visual stiker tampak aman (risiko salah tuduh lebih tinggi)" },
     { name: "target <all|earrape|nsfw>", description: "Jenis yang ditindak: keduanya (all), hanya earrape, atau hanya desah NSFW" },
     { name: "grup", description: "Alias/nomor grup lain untuk diatur dari jauh (opsional, default grup ini)" },
   ],
   notes:
-    "Memeriksa audio di dalam stiker suara saja. Ear rape dinilai dari audio dengan dua keluarga bukti: absolut (clipping, level melewati batas) dan relatif (volume jauh di atas suara bicara normal, diukur sebagai kelebihan dB terhadap ~-26 dBFS), ditambah ledakan suara dan nada menusuk. Karena WhatsApp meng-encode ulang stiker ke Opus, clipping sering hilang — deteksi tidak bergantung pada clipping. NSFW memakai dua kunci: audio terdeteksi desah DAN visual nsfwjs NSFW; audio saja hanya ditindak bila `strict on`. Bila bot bukan admin, pesan tidak dihapus — hanya peringatan. Scan hanya berlaku di grup yang terdaftar, kecuali `.antinsfw scope public`.",
+    "Memeriksa audio di dalam stiker suara saja. Ear rape dinilai dari audio dengan dua keluarga bukti: absolut (clipping, level melewati batas) dan relatif (volume jauh di atas suara bicara normal). NSFW memakai dua kunci: audio terdeteksi desah DAN visual NSFW; audio saja hanya ditindak bila `strict on`. Backend visual: Google Vision Safe Search (GOOGLE_VISION_API_KEY), API eksternal, atau model lokal offline. Bila bot bukan admin, pesan tidak dihapus — hanya peringatan. `.antiaudio on` butuh grup terdaftar; gunakan `.antiaudio public` agar tetap jalan tanpa daftar.",
   permission: "all",
   cooldown: 5,
   isEnabled: true,
@@ -69,15 +81,18 @@ const TARGET_LABELS = {
 };
 
 /** Ringkasan status untuk grup tertentu. */
-function statusText(prefix, label, settings) {
+function statusText(prefix, label, settings, registered, isPublic) {
   return (
-    `🔊 *Antiaudio* (${label})\n\n` +
+    `🔊 *Antiaudio* (${label})${isPublic ? " · 🌐 *public*" : ""}\n\n` +
     `> Mode: *${MODE_LABELS[settings.mode]}*\n` +
     `> Target: *${TARGET_LABELS[settings.target]}*\n` +
     `> Mode ketat: *${toggleLabel(settings.strict)}*\n` +
-    `> Scan scope: *${getModerationScope() === "public" ? "semua grup (global)" : "hanya grup terdaftar"}*\n\n` +
+    `> Terdaftar: *${registered ? "ya" : "belum"}*\n` +
+    `> Scan scope: *${getModerationScope() === "public" ? "semua grup (global)" : "hanya grup terdaftar"}*\n` +
+    `> Backend visual: *${nsfwBackendLabel()}*\n\n` +
     `*Pengaturan:*\n` +
     `• \`${prefix}antiaudio on|off|warn|del\`\n` +
+    `• \`${prefix}antiaudio public\` (aktif tanpa daftar)\n` +
     `• \`${prefix}antiaudio strict on|off\`\n` +
     `• \`${prefix}antiaudio target <all|earrape|nsfw>\`\n` +
     `• \`${prefix}antiaudio [grup] <opsi>\` untuk grup lain`
@@ -132,6 +147,30 @@ async function handler(m, ctx) {
     return m.reply(`✅ Target antiaudio *${label}* diatur ke *${TARGET_LABELS[value]}*.`);
   }
 
+  /* ── per-feature public: `.antiaudio [grup] public` ── */
+  const publicArgIndex = args.findIndex((a) => String(a || "").toLowerCase() === "public");
+  if (publicArgIndex !== -1) {
+    const targetForPublic =
+      publicArgIndex > 0 ? args[publicArgIndex - 1] : args[publicArgIndex + 1] || null;
+    const target = await resolveManagedTarget(m, ctx, {
+      args: targetForPublic ? [targetForPublic] : [],
+    });
+    if (target.error) return m.reply(target.error);
+    const label = target.alias || target.jid.split("@")[0];
+
+    const current = readAudioSettings(ctx.db.getGroup(target.jid) || {});
+    // public implies enabling; keep an explicit mode, else default to warn.
+    const mode = current.mode === "off" ? "warn" : current.mode;
+    ctx.db.setGroup(target.jid, { antiaudio: mode, antiaudioPublic: true });
+
+    return m.reply(
+      `✅ Antiaudio *public* diaktifkan untuk *${label}*.\n\n` +
+        `> Pemeriksaan stiker suara berjalan di grup ini *tanpa perlu daftar*.\n` +
+        `> Mode: *${MODE_LABELS[mode]}*.\n` +
+        `> Backend visual: *${nsfwBackendLabel()}*.`,
+    );
+  }
+
   /* ── mode utama: toggle / warn / del ── */
   let state = null;
   let targetArg = null;
@@ -156,12 +195,28 @@ async function handler(m, ctx) {
   if (target.error) return m.reply(target.error);
 
   const label = target.alias || target.jid.split("@")[0];
-  const current = readAudioSettings(ctx.db.getGroup(target.jid) || {});
+  const group = ctx.db.getGroup(target.jid) || {};
+  const current = readAudioSettings(group);
 
-  if (state === null) return m.reply(statusText(prefix, label, current));
+  if (state === null) {
+    return m.reply(statusText(prefix, label, current, isGroupRegistered(target.jid), !!group.antiaudioPublic));
+  }
 
   if (!AUDIO_MODES.includes(state)) {
-    return m.reply(`Mode tidak dikenal. Pilihan: \`on\`, \`off\`, \`warn\`, \`del\`.`);
+    return m.reply(`Mode tidak dikenal. Pilihan: \`on\`, \`off\`, \`warn\`, \`del\`, \`public\`.`);
+  }
+
+  /*
+   * Turning it ON (warn/del) in an unregistered group is only allowed when the
+   * feature is already public. Otherwise tell the admin to register first.
+   */
+  if (state !== "off" && !isGroupRegistered(target.jid) && !group.antiaudioPublic) {
+    return m.reply(
+      `📝 *Grup belum terdaftar.*\n\n` +
+        `> Antiaudio \`on\`/\`del\` hanya berjalan di grup terdaftar.\n` +
+        `> Daftarkan grup dengan \`${prefix}registergroup\`, atau jalankan ` +
+        `\`${prefix}antiaudio public\` untuk mengaktifkannya tanpa daftar.`,
+    );
   }
 
   ctx.db.setGroup(target.jid, { antiaudio: state });

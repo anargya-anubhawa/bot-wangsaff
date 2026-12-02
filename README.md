@@ -967,20 +967,36 @@ Both are **per group** and off by default:
 ```
 .antinsfw on                        .antiaudio on          # warn mode (safe default)
 .antinsfw off                       .antiaudio del         # delete + notify
+.antinsfw public                    .antiaudio public      # run WITHOUT registering
 .antinsfw scope registered|public   .antiaudio strict on   # NSFW verdict without visual proof
 .antinsfw kelas-a on                .antiaudio target all|earrape|nsfw
 ```
 
+- **Registration gate.** Media moderation only runs in groups **registered** with
+  `.registergroup`. Running `.antinsfw on` / `.antiaudio on` in an unregistered
+  group is refused with a hint to register first.
+- **Per-feature public.** `.antinsfw public` / `.antiaudio public` make *that*
+  feature run in *that* group **without** registration — a granular alternative
+  to flipping the global scope. The global `.antinsfw scope public` still applies
+  to every group at once.
 - **Bot not an admin** → the message cannot be deleted, so the bot posts a
   **warning** instead. It never silently ignores a hit and never claims a
   deletion that did not happen.
-- **Scan scope** (`.antinsfw scope`) is global and defaults to `registered`:
-  only groups registered with `.daftar` are scanned. Set `public` to scan every
-  group the bot is in. The per-group toggles must still be enabled.
 - `.antiaudio` is **not** governed by the `antinsfw` toggle — it has its own mode.
-- Detection is on-device and offline (nsfwjs + a pure-DSP audio analyser), so no
-  media leaves the server. Thresholds live in `.env` (`NSFW_THRESHOLD`,
-  `NSFW_CLASS_THRESHOLD`, `STICKER_AUDIO_*`).
+
+#### Classifier backends
+
+`antinsfw` and `antiaudio` (for its visual veto) share one classifier, chosen at
+runtime in this order:
+
+| Backend | Enabled by | Notes |
+|---|---|---|
+| **Google Cloud Vision** | `GOOGLE_VISION_API_KEY` | [`SafeSearchAnnotation`](https://docs.cloud.google.com/vision/docs/detecting-safe-search) (`adult`, `racy`, `violence`, …). Flags `adult` at `GOOGLE_VISION_MIN_LIKELIHOOD` (default `POSSIBLE`); add more categories with `GOOGLE_VISION_FLAG_CATEGORIES`. |
+| External API | `NSFW_API_URL` | POSTs `{ image: <base64> }`, reads `{ nsfw }`. |
+| On-device | `NSFW_LOCAL_MODEL` (default) | `nsfwjs` + TensorFlow.js, fully offline. |
+
+Sampled video/GIF/sticker frames are each classified with the active backend, so
+Google Vision and the external API also cover animated media.
 
 #### When nothing seems to happen
 
@@ -990,7 +1006,7 @@ before assuming the feature is broken:
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| Nothing at all in a group with the feature on | the group is **not registered** and `MODERATION_SCOPE=registered` (the default). A one-time warning is logged | `.daftar` the group, or `.antinsfw scope public` |
+| Nothing at all in a group with the feature on | the group is **not registered** and neither scope nor the feature is `public`. A one-time warning is logged | `.registergroup`, `.antinsfw public` / `.antiaudio public`, or `.antinsfw scope public` |
 | Photos are scanned but stickers never are | stale process running older code | `.restart` |
 | A clear nude still passes | one class scored below the bar | lower `NSFW_CLASS_THRESHOLD` / `NSFW_THRESHOLD` |
 | Sound stickers are never caught | the WhatsApp proto drops `StickerMessage.audioMessage` (field 26) | fixed in this version — make sure `patchStickerAudio()` runs at boot |

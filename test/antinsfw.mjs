@@ -414,6 +414,124 @@ await checkAsync("bot is admin → deletes (no warning)", async () => {
   );
 });
 
+/* ─────────── 6. Google Cloud Vision Safe Search backend ─────────── */
+
+/*
+ * The Google Vision backend is exercised against a local HTTP server that mimics
+ * `POST /v1/images:annotate` — no network, no key. `GOOGLE_VISION_ENDPOINT`
+ * redirects the request; `GOOGLE_VISION_API_KEY` selects the backend.
+ */
+async function withGoogleVision(annotationFn, fn) {
+  const http = await import("http");
+  const server = http.createServer((req, res) => {
+    let body = "";
+    req.on("data", (c) => (body += c));
+    req.on("end", () => {
+      res.setHeader("Content-Type", "application/json");
+      res.end(JSON.stringify({ responses: [{ safeSearchAnnotation: annotationFn() }] }));
+    });
+  });
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
+  const port = server.address().port;
+  const prevKey = process.env.GOOGLE_VISION_API_KEY;
+  const prevEndpoint = process.env.GOOGLE_VISION_ENDPOINT;
+  process.env.GOOGLE_VISION_API_KEY = "test-key";
+  process.env.GOOGLE_VISION_ENDPOINT = `http://127.0.0.1:${port}/v1/images:annotate`;
+  try {
+    return await fn();
+  } finally {
+    if (prevKey === undefined) delete process.env.GOOGLE_VISION_API_KEY;
+    else process.env.GOOGLE_VISION_API_KEY = prevKey;
+    if (prevEndpoint === undefined) delete process.env.GOOGLE_VISION_ENDPOINT;
+    else process.env.GOOGLE_VISION_ENDPOINT = prevEndpoint;
+    await new Promise((r) => server.close(r));
+  }
+}
+
+await checkAsync("Google Vision flags an ADULT=VERY_LIKELY image", async () => {
+  const r = await withGoogleVision(
+    () => ({ adult: "VERY_LIKELY", violence: "UNLIKELY", racy: "POSSIBLE", spoof: "UNLIKELY", medical: "UNLIKELY" }),
+    () => classifyImageBuffer(jpeg),
+  );
+  assert.equal(r.available, true, "the Google Vision backend must return a verdict");
+  assert.equal(r.isNsfw, true, "an adult=VERY_LIKELY image must be flagged");
+});
+
+await checkAsync("Google Vision does NOT flag a safe image", async () => {
+  const r = await withGoogleVision(
+    () => ({ adult: "VERY_UNLIKELY", violence: "UNLIKELY", racy: "UNLIKELY", spoof: "UNLIKELY", medical: "UNLIKELY" }),
+    () => classifyImageBuffer(jpeg),
+  );
+  assert.equal(r.available, true);
+  assert.equal(r.isNsfw, false, "all-safe likelihoods must not be flagged");
+});
+
+await checkAsync("Google Vision honours GOOGLE_VISION_MIN_LIKELIHOOD", async () => {
+  process.env.GOOGLE_VISION_MIN_LIKELIHOOD = "VERY_LIKELY";
+  try {
+    const r = await withGoogleVision(
+      () => ({ adult: "POSSIBLE", violence: "UNLIKELY", racy: "UNLIKELY", spoof: "UNLIKELY", medical: "UNLIKELY" }),
+      () => classifyImageBuffer(jpeg),
+    );
+    assert.equal(r.available, true);
+    assert.equal(r.isNsfw, false, "adult=POSSIBLE is below a VERY_LIKELY bar");
+  } finally {
+    delete process.env.GOOGLE_VISION_MIN_LIKELIHOOD;
+  }
+});
+
+await checkAsync("Google Vision backs the antinsfw pipeline", async () => {
+  setModerationScope("registered");
+  await withGoogleVision(
+    () => ({ adult: "LIKELY", violence: "UNLIKELY", racy: "POSSIBLE", spoof: "UNLIKELY", medical: "UNLIKELY" }),
+    async () => {
+      db.setGroup(CHAT, { antinsfw: true });
+      const { sock, sent } = makeSock();
+      const actioned = await runModeration(
+        stickerM({ isImage: true, type: "imageMessage", mimetype: "image/jpeg" }, jpeg),
+        sock,
+      );
+      assert.equal(actioned, true, "an adult=LIKELY image must be actioned via Google Vision");
+      assert.ok(sent.some((s) => s.content?.delete), "the image must be deleted");
+    },
+  );
+});
+
+/* ─────────── 7. per-feature public toggle ─────────── */
+
+const PUBLIC_CHAT = "31002@g.us";
+
+await checkAsync("antinsfw does NOT run in an unregistered group by default", async () => {
+  setModerationScope("registered");
+  db.setGroup(PUBLIC_CHAT, { antinsfw: true, antinsfwPublic: false });
+  const { sock, sent } = makeSock();
+  const actioned = await runModeration(
+    stickerM(
+      { chat: PUBLIC_CHAT, key: { remoteJid: PUBLIC_CHAT, id: "PB1", fromMe: false }, isSticker: true, type: "stickerMessage", mimetype: "image/webp" },
+      webp,
+    ),
+    sock,
+  );
+  assert.equal(actioned, false, "an unregistered, non-public group must be skipped");
+  assert.equal(sent.length, 0);
+});
+
+await checkAsync("antinsfwPublic runs in an unregistered group", async () => {
+  setModerationScope("registered");
+  db.setGroup(PUBLIC_CHAT, { antinsfw: true, antinsfwPublic: true });
+  const { sock, sent } = makeSock();
+  const actioned = await runModeration(
+    stickerM(
+      { chat: PUBLIC_CHAT, key: { remoteJid: PUBLIC_CHAT, id: "PB2", fromMe: false }, isSticker: true, type: "stickerMessage", mimetype: "image/webp" },
+      webp,
+    ),
+    sock,
+  );
+  assert.equal(actioned, true, "a per-feature public flag must run without registration");
+  assert.ok(sent.some((s) => s.content?.delete), "the flagged media must be deleted");
+  db.setGroup(PUBLIC_CHAT, { antinsfw: false, antinsfwPublic: false });
+});
+
 /* ───────────────────────────── report ───────────────────────────── */
 
 delete process.env.NSFW_THRESHOLD;

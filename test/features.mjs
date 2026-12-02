@@ -989,6 +989,8 @@ await test(".fedjoin with no group joins the current group", async () => {
 
 await test("security toggles persist to the group record", async () => {
   const chat = "15000@g.us";
+  // Media moderation requires a registered group (or `.antinsfw public`).
+  db.registerGroup(chat, { name: "Security Toggles", alias: "sectoggle" });
   const { sock } = makeSock();
   await messageHandler(rawMsg(".antilink on", { sender: ADMIN, group: chat }), sock);
   await messageHandler(rawMsg(".antivirtex on", { sender: ADMIN, group: chat }), sock);
