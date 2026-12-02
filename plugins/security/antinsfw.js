@@ -28,7 +28,7 @@
  *
  * Remote control: `.antinsfw kelas-a on` (permission checked against the target).
  */
-import { isNsfwDetectorConfigured, nsfwBackendLabel } from "../../lib/nsfw.js";
+import { isNsfwDetectorConfigured, nsfwBackendLabel, describeNsfwConfig } from "../../lib/nsfw.js";
 import { resolveManagedTarget, isGroupRegistered } from "../../lib/group-registry.js";
 import { parseToggle, toggleLabel } from "../../lib/plugin-utils.js";
 import { getModerationScope, setModerationScope } from "../../lib/settings.js";
@@ -38,17 +38,19 @@ const pluginConfig = {
   alias: ["nonsfw", "larangnsfw"],
   category: "security",
   description: "Hapus/peringatkan media tidak pantas (gambar/video/stiker)",
-  usage: ".antinsfw [grup] <on|off|public>",
+  usage: ".antinsfw [grup] <on|off|public|debug>",
   examples: [
     ".antinsfw on",
     ".antinsfw public",
     ".antinsfw off",
+    ".antinsfw debug",
     ".antinsfw scope public",
     ".antinsfw kelas-a on",
   ],
   parameters: [
     { name: "on|off", description: "Aktifkan/nonaktifkan pemeriksaan media di grup ini (grup harus terdaftar)" },
     { name: "public", description: "Aktifkan di grup ini TANPA perlu daftar (per-feature public)" },
+    { name: "debug", description: "Tampilkan status backend, threshold, dan apakah media akan diperiksa di grup ini" },
     { name: "scope <registered|public>", description: "Cakupan scan GLOBAL: hanya grup terdaftar (default) atau semua grup" },
     { name: "grup", description: "Alias/nomor grup lain untuk diatur dari jauh (opsional, default grup ini)" },
   ],
@@ -90,9 +92,72 @@ async function handleScope(m, value, prefix) {
   );
 }
 
+/** Show the full media-moderation state: backend, thresholds, group gate. */
+async function handleDebug(m, ctx) {
+  const cfg = describeNsfwConfig();
+  const registered = isGroupRegistered(m.chat);
+  const group = ctx.db.getGroup(m.chat) || {};
+  const isPublic = !!group[`antinsfwPublic`] || !!group[`antiaudioPublic`];
+  const scope = getModerationScope();
+
+  const willRun =
+    (group.antinsfw || (group.antiaudio && group.antiaudio !== "off")) &&
+    (scope === "public" || isPublic || registered) &&
+    cfg.configured;
+
+  const gv = cfg.googleVision;
+  const local = cfg.local;
+  const lines = [
+    "🩺 *Antinsfw Debug*",
+    "",
+    `> Backend aktif: *${cfg.backend}*`,
+    `> Detektor terkonfigurasi: *${cfg.configured ? "ya" : "TIDAK"}*`,
+    `> Fallback ke model lokal: *${cfg.fallbackToLocal ? "ya (anti-gagal)" : "tidak"}*`,
+    "",
+    "*Google Vision*",
+    `> API key: *${gv.keySet ? `diisi (${gv.keyHint})` : "KOSONG"}*`,
+    `> Min likelihood: *${gv.minLikelihood}*`,
+    `> Flag categories: *${gv.flagCategories}*`,
+    "",
+    "*Model lokal*",
+    `> Aktif: *${local.enabled ? "ya" : "tidak"}* (${local.model})`,
+    `> NSFW_THRESHOLD: *${local.threshold}*`,
+    `> NSFW_CLASS_THRESHOLD: *${local.classThreshold}*`,
+    `> Frame samples: *${local.videoFrameSamples}*`,
+    "",
+    "*Grup ini*",
+    `> Terdaftar: *${registered ? "ya" : "belum"}*`,
+    `> Scope: *${scope}*`,
+    `> antinsfw: *${toggleLabel(!!group.antinsfw)}*  ·  public: *${isPublic ? "ya" : "tidak"}*`,
+    `> antiaudio: *${group.antiaudio || "off"}*`,
+    "",
+    `*Hasil:* media ${willRun ? "AKAN diperiksa di grup ini" : "TIDAK akan diperiksa di grup ini"}.`,
+  ];
+
+  if (!cfg.configured) {
+    lines.push("", "⚠️ Tidak ada backend aktif. Isi `GOOGLE_VISION_API_KEY` atau aktifkan model lokal.");
+  } else if (!willRun) {
+    if (!group.antinsfw && (!group.antiaudio || group.antiaudio === "off")) {
+      lines.push("", `➡️ Aktifkan dulu: \`${m.prefix || "."}antinsfw on\` (atau \`public\`).`);
+    } else if (scope !== "public" && !isPublic && !registered) {
+      lines.push("", `➡️ Grup belum terdaftar. Jalankan \`${m.prefix || "."}antinsfw public\` atau \`registergroup\`.`);
+    }
+  }
+  if (gv.keySet && cfg.backend === "Google Vision Safe Search") {
+    lines.push("", "ℹ️ Backend Google Vision memakai likelihood, BUKAN NSFW_THRESHOLD.");
+  }
+
+  return m.reply(lines.join("\n"));
+}
+
 async function handler(m, ctx) {
   const prefix = m.prefix || ctx.config?.command?.prefix || ".";
   const args = m.args || [];
+
+  /* `.antinsfw debug` — show the whole media-moderation state, no command needed. */
+  if (String(args[0] || "").toLowerCase() === "debug") {
+    return handleDebug(m, ctx, prefix);
+  }
 
   /* `.antinsfw scope …` is global and does not take a group target. */
   if (String(args[0] || "").toLowerCase() === "scope") {

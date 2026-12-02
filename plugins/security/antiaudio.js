@@ -32,7 +32,7 @@
 import { resolveManagedTarget, isGroupRegistered } from "../../lib/group-registry.js";
 import { parseToggle, toggleLabel } from "../../lib/plugin-utils.js";
 import { getModerationScope } from "../../lib/settings.js";
-import { nsfwBackendLabel } from "../../lib/nsfw.js";
+import { nsfwBackendLabel, describeNsfwConfig } from "../../lib/nsfw.js";
 import {
   readAudioSettings,
   AUDIO_MODES,
@@ -44,12 +44,13 @@ const pluginConfig = {
   alias: ["antistikeraudio", "larangstikeraudio", "nonaudio"],
   category: "security",
   description: "Peringatkan/hapus stiker suara earrape atau berisi desah NSFW",
-  usage: ".antiaudio [grup] <on|off|warn|del|public>",
+  usage: ".antiaudio [grup] <on|off|warn|del|public|debug>",
   examples: [
     ".antiaudio on",
     ".antiaudio public",
     ".antiaudio del",
     ".antiaudio off",
+    ".antiaudio debug",
     ".antiaudio strict on",
     ".antiaudio target earrape",
     ".antiaudio kelas-a del",
@@ -57,6 +58,7 @@ const pluginConfig = {
   parameters: [
     { name: "on|off|warn|del", description: "Mode aksi: aktif+warn (on), matikan (off), hanya peringatan (warn), hapus + beri tahu (del). `on` butuh grup terdaftar" },
     { name: "public", description: "Aktifkan di grup ini TANPA perlu daftar (per-feature public)" },
+    { name: "debug", description: "Tampilkan status mode, backend visual, threshold, dan apakah audio akan diperiksa di grup ini" },
     { name: "strict on|off", description: "Mode ketat: vonis NSFW tetap berlaku walau visual stiker tampak aman (risiko salah tuduh lebih tinggi)" },
     { name: "target <all|earrape|nsfw>", description: "Jenis yang ditindak: keduanya (all), hanya earrape, atau hanya desah NSFW" },
     { name: "grup", description: "Alias/nomor grup lain untuk diatur dari jauh (opsional, default grup ini)" },
@@ -99,9 +101,61 @@ function statusText(prefix, label, settings, registered, isPublic) {
   );
 }
 
+/** Show the full sticker-audio moderation state for this group. */
+async function handleDebug(m, ctx) {
+  const cfg = describeNsfwConfig();
+  const registered = isGroupRegistered(m.chat);
+  const group = ctx.db.getGroup(m.chat) || {};
+  const settings = readAudioSettings(group);
+  const isPublic = !!group[`antiaudioPublic`];
+  const scope = getModerationScope();
+  const enabled = settings.mode !== "off";
+  const willRun = enabled && (scope === "public" || isPublic || registered);
+
+  const gv = cfg.googleVision;
+  const local = cfg.local;
+  const lines = [
+    "🩺 *Antiaudio Debug*",
+    "",
+    `> Mode: *${settings.mode}*  · Target: *${settings.target}*  · Strict: *${settings.strict ? "on" : "off"}*`,
+    `> Backend visual: *${cfg.backend}*`,
+    `> Fallback ke model lokal: *${cfg.fallbackToLocal ? "ya (anti-gagal)" : "tidak"}*`,
+    "",
+    "*Google Vision*",
+    `> API key: *${gv.keySet ? `diisi (${gv.keyHint})` : "KOSONG"}*`,
+    `> Min likelihood: *${gv.minLikelihood}*`,
+    `> Flag categories: *${gv.flagCategories}*`,
+    "",
+    "*Model lokal (veto visual)*",
+    `> Aktif: *${local.enabled ? "ya" : "tidak"}* (${local.model})`,
+    `> NSFW_THRESHOLD: *${local.threshold}*`,
+    `> NSFW_CLASS_THRESHOLD: *${local.classThreshold}*`,
+    "",
+    "*Grup ini*",
+    `> Terdaftar: *${registered ? "ya" : "belum"}*`,
+    `> Scope: *${scope}*`,
+    `> antiaudio: *${settings.mode}*  ·  public: *${isPublic ? "ya" : "tidak"}*`,
+    "",
+    `*Hasil:* audio stiker ${willRun ? "AKAN diperiksa di grup ini" : "TIDAK akan diperiksa di grup ini"}.`,
+  ];
+
+  if (!enabled) {
+    lines.push("", "➡️ Aktifkan dulu: `.antiaudio on` (atau `.antiaudio public`).");
+  } else if (!willRun) {
+    lines.push("", "➡️ Grup belum terdaftar. Jalankan `.antiaudio public` atau `.registergroup`.");
+  }
+
+  return m.reply(lines.join("\n"));
+}
+
 async function handler(m, ctx) {
   const prefix = m.prefix || ctx.config?.command?.prefix || ".";
   const args = m.args || [];
+
+  /* `.antiaudio debug` — full state card. */
+  if (String(args[0] || "").toLowerCase() === "debug") {
+    return handleDebug(m, ctx);
+  }
 
   /* ── subcommand khusus: strict / target ── */
   const sub = String(args[0] || "").toLowerCase();

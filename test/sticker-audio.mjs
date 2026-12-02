@@ -503,6 +503,14 @@ await checkAsync("`.antiaudio` with no args shows status", async () => {
   assert.ok(/Antiaudio/.test(text), "status card expected");
 });
 
+await checkAsync("`.antiaudio debug` shows the full state card", async () => {
+  const text = await runCmd("antiaudio debug");
+  assert.ok(/Antiaudio Debug/.test(text), "debug card expected");
+  assert.ok(/Backend visual/.test(text), "debug card must name the backend");
+  assert.ok(/Fallback/.test(text), "debug card must show fallback state");
+  assert.ok(/AKAN|TIDAK akan/.test(text), "debug card must state whether it will run");
+});
+
 /* ── registration requirement + per-feature public ── */
 
 const UNREG_CMD_CHAT = "628000000700-1600000000@g.us";

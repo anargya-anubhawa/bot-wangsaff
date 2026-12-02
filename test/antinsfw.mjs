@@ -497,6 +497,35 @@ await checkAsync("Google Vision backs the antinsfw pipeline", async () => {
   );
 });
 
+await checkAsync("Google Vision failure falls back to the local model", async () => {
+  // An empty `responses` array means Google returned no annotation (e.g. a 403
+  // body) — the backend yields `available:false`, so the local model must run.
+  const http = await import("http");
+  const server = http.createServer((req, res) => {
+    req.on("data", () => {});
+    req.on("end", () => {
+      res.setHeader("Content-Type", "application/json");
+      res.end(JSON.stringify({ responses: [{ error: { message: "API key invalid" } }] }));
+    });
+  });
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
+  const port = server.address().port;
+  const prevKey = process.env.GOOGLE_VISION_API_KEY;
+  const prevEndpoint = process.env.GOOGLE_VISION_ENDPOINT;
+  process.env.GOOGLE_VISION_API_KEY = "bad-key";
+  process.env.GOOGLE_VISION_ENDPOINT = `http://127.0.0.1:${port}/v1/images:annotate`;
+  try {
+    const r = await classifyImageBuffer(jpeg);
+    assert.equal(r.available, true, "the local model must produce a verdict after Google fails");
+  } finally {
+    if (prevKey === undefined) delete process.env.GOOGLE_VISION_API_KEY;
+    else process.env.GOOGLE_VISION_API_KEY = prevKey;
+    if (prevEndpoint === undefined) delete process.env.GOOGLE_VISION_ENDPOINT;
+    else process.env.GOOGLE_VISION_ENDPOINT = prevEndpoint;
+    await new Promise((r) => server.close(r));
+  }
+});
+
 /* ─────────── 7. per-feature public toggle ─────────── */
 
 const PUBLIC_CHAT = "31002@g.us";

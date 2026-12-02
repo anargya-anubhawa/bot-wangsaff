@@ -22,6 +22,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (`.antinsfw public`, `.antiaudio public`). It runs *that* feature in *that*
   group without registration — a granular alternative to the global
   `.antinsfw scope public`.
+- **`.antinsfw debug` / `.antiaudio debug`**: a state card showing the active
+  backend, thresholds, registration/scope gate, and whether media will actually
+  be checked in the group — the fastest way to find why "nothing is detected".
+- **Automatic local fallback**: when Google Vision or the external API returns no
+  verdict (outage, invalid key, quota), the on-device model classifies the frame
+  instead, so a hit is never silently dropped.
 
 ### Changed
 

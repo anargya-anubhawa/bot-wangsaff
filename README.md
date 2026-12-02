@@ -996,7 +996,11 @@ runtime in this order:
 | On-device | `NSFW_LOCAL_MODEL` (default) | `nsfwjs` + TensorFlow.js, fully offline. |
 
 Sampled video/GIF/sticker frames are each classified with the active backend, so
-Google Vision and the external API also cover animated media.
+Google Vision and the external API also cover animated media. When a cloud/remote
+backend returns **no verdict** (outage, bad key, quota), moderation **falls back
+to the on-device model** automatically if `NSFW_LOCAL_MODEL` is enabled — so a hit
+is never silently dropped. Diagnose the whole state with `.antinsfw debug` or
+`.antiaudio debug`.
 
 #### When nothing seems to happen
 
