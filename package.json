@@ -10,6 +10,7 @@
     "start": "node index.js",
     "dev": "node --watch index.js",
     "console": "node console.js",
+    "update": "node update.js",
     "test": "node --test"
   },
   "dependencies": {

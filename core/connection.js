@@ -115,7 +115,10 @@ const msgRetryCounterCache = new NodeCache({ stdTTL: 60, useClones: false });
 
 let lastMessageReceived = Date.now();
 let watchdogTimer = null;
-const WATCHDOG_TIMEOUT = 30 * 60 * 1000;
+/* Idle limit before a connection refresh. Was 30 min, which let a "zombie"
+ * socket (open but receiving nothing) sit dead for half an hour before the
+ * bot recovered on its own. */
+const WATCHDOG_TIMEOUT = 10 * 60 * 1000;
 const WATCHDOG_CHECK_INTERVAL = 60 * 1000;
 
 const STATUS_MESSAGES = {
@@ -231,8 +234,22 @@ function startWatchdog(restart) {
   lastMessageReceived = Date.now();
   watchdogTimer = setInterval(() => {
     const silentMs = Date.now() - lastMessageReceived;
-    if (silentMs > WATCHDOG_TIMEOUT && connectionState.isReady) {
-      logger.warn("watchdog — no incoming messages, refreshing connection");
+    if (!connectionState.isReady) return;
+
+    /*
+     * Two independent triggers, both meaning "this socket is a zombie":
+     *  • prolonged silence (nobody talked to the bot for WATCHDOG_TIMEOUT), or
+     *  • the socket no longer reports connected (ws closed without our handler
+     *    ever seeing it).
+     */
+    const silent = silentMs > WATCHDOG_TIMEOUT;
+    const dead = connectionState.isConnected === false;
+    if (silent || dead) {
+      logger.warn(
+        dead
+          ? "watchdog — socket reported disconnected, refreshing connection"
+          : "watchdog — no incoming messages, refreshing connection",
+      );
       connectionState.isReady = false;
       connectionState.isConnected = false;
       stopWatchdog();
@@ -347,7 +364,13 @@ export async function startConnection(options = {}) {
     },
     browser: ["Ubuntu", "Chrome", "20.0.04"],
     syncFullHistory: false,
-    markOnlineOnConnect: false,
+    // MUST be true: Baileys sends `presence: unavailable` on connect when this
+    // is false (Socket/chats.js). The server then treats the device as offline:
+    // contacts see "offline" and NO `messages.upsert` is pushed, so the bot
+    // looks alive (process running, socket open) but never answers a message.
+    // If it still cannot send (creds.me.name missing) we retry explicitly in
+    // the `open` handler below.
+    markOnlineOnConnect: true,
     generateHighQualityLinkPreview: false,
     // Explicit timeouts: without these a stalled handshake or an unanswered
     // request can leave the socket half-open (connected but silent).
@@ -554,6 +577,23 @@ export async function startConnection(options = {}) {
 
       logger.success(`connected as ${number} · WA v${(version || []).join(".")}`);
       logger.connection("ready to receive messages");
+
+      /*
+       * Belt-and-braces presence: Baileys' own `available` send on connect is
+       * silently skipped when `authState.creds.me.name` is not populated yet
+       * ("no name present, ignoring presence update request"). Retry here, and
+       * again a moment later, so the device is never left marked offline for
+       * the whole session (offline = no `messages.upsert` pushed by the server).
+       */
+      const sendAvailable = () =>
+        sock.sendPresenceUpdate("available").catch((error) =>
+          logger.warn(`presence available failed: ${error.message}`),
+        );
+      await sendAvailable();
+      setTimeout(() => {
+        if (generation !== connectionGeneration) return;
+        sendAvailable();
+      }, 5000).unref?.();
 
       startWatchdog(() => {
         logger.warn("watchdog is restarting the connection");

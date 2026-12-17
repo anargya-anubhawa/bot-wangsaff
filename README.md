@@ -243,11 +243,52 @@ folder** to force a fresh login.
 npm start          # run once (boots an interactive menu first)
 npm run dev        # node --watch — supervisor + built-in watcher stand down
 npm run console    # interactive control console (in a SECOND terminal)
+npm run update     # update from the terminal (same mechanism as `.update`)
 npm test           # run every test/*.mjs
 ```
 
 On a successful boot you will see the banner, database init, asset loading,
 plugin registration and then either the pairing code or QR.
+
+### Update from the terminal (`./update.sh`)
+
+`.update` needs a live WhatsApp connection. When the bot is down — or you would
+rather not touch WhatsApp at all — run the **same** updater from the VPS shell:
+
+```bash
+./update.sh                # check, then apply (asks for confirmation)
+./update.sh check          # report new commits only — writes nothing
+./update.sh dry            # dry run: list the files that WOULD be written
+./update.sh apply          # apply without asking
+./update.sh main           # apply from a specific branch/tag/commit
+./update.sh status         # repo, baseline and whether the bot is running
+./update.sh logs           # tail storage/logs/update.log
+./update.sh help           # full usage
+```
+
+Flags are forwarded to `update.js` (`-y/--yes`, `--restart`, `--no-restart`,
+`--json`), so a cron entry looks like:
+
+```bash
+0 4 * * * cd /path/to/bot && ./update.sh --yes --restart >> storage/logs/update.log 2>&1
+```
+
+The mechanism is **identical** to the bot command — `update.sh` is a thin bash
+wrapper around `update.js`, which calls the same `lib/updater.js`:
+
+- the repository comes from `GITHUB_REPO` / `GITHUB_BRANCH` / `GITHUB_TOKEN` in
+  `.env` (loaded exactly like `index.js` does);
+- the applied baseline is the same database key (`updateCommit`), so the shell
+  and `.update` always agree on what is installed;
+- `PROTECTED_ROOTS` (`session/`, `storage/`, `database/`, `node_modules/`,
+  `.git/`) and `.env` are never touched, no file is ever deleted, and every
+  overwritten file is backed up under `storage/backups/update-<timestamp>/`;
+- `UPDATE_AUTO_RESTART=true` (or `--restart`) asks the **running** bot to
+  restart over its control socket, so a supervised bot relaunches in place
+  instead of being killed. With no bot running the script just says so.
+
+The script always runs from the folder it lives in, so it works from any
+working directory (and through a symlink).
 
 ### Restart & hot reload (built-in supervisor)
 
@@ -892,6 +933,8 @@ with `.botinfo` and `.mode`.
 VEA/
 ├── index.js                 # entry point (boot sequence)
 ├── console.js               # control console launcher (separate terminal)
+├── update.js                # terminal updater (same mechanism as `.update`)
+├── update.sh                # bash wrapper for update.js (run from the shell)
 ├── VEA.js                   # legacy core config shim (assets, payment, info)
 ├── config.js                # global configuration
 ├── config/
