@@ -5,7 +5,7 @@
  * Command: .bratspongebob / .spongebob
  */
 
-import { createCanvas, loadImage } from "@napi-rs/canvas"
+import { getCanvas } from "../../src/lib/VEA-canvas.js"
 import fetch from "node-fetch"
 
 let handler = async (m, { text, conn, usedPrefix, command }) => {
@@ -20,6 +20,7 @@ let handler = async (m, { text, conn, usedPrefix, command }) => {
 
     const res = await fetch(imageUrl)
     const buffer = await res.arrayBuffer()
+    const { createCanvas, loadImage } = await getCanvas()
     const img = await loadImage(Buffer.from(buffer))
 
     const canvas = createCanvas(img.width, img.height)

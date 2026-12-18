@@ -43,10 +43,19 @@ function markDirty() {
 
 loadPersistentCache();
 process.on("exit", savePersistentCache);
-process.on("SIGINT", () => {
-  savePersistentCache();
-  process.exit(0);
-});
+/*
+ * Deliberately NO `process.on("SIGINT")` handler here.
+ *
+ * This module used to install `process.on("SIGINT", () => { savePersistentCache(); process.exit(0) })`
+ * at import time. Because `index.js` (the real entrypoint) already registers
+ * its own SIGINT/SIGTERM handler that calls `shutdown()` — closing the socket,
+ * announcing the stop on the management panel, releasing the lock — the
+ * extra handler here ran first and called `process.exit(0)` immediately:
+ * the socket was orphaned and the shutdown notice was never delivered.
+ *
+ * Persisting the cache is still covered by the `exit` handler above (which
+ * fires on `process.exit()` as well as on natural exit), so nothing is lost.
+ */
 process.on("uncaughtException", (err) => {
   savePersistentCache();
 });

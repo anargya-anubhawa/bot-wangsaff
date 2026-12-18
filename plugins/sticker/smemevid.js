@@ -5,7 +5,7 @@ import path from 'path'
 import os from 'os'
 import ffmpeg from 'fluent-ffmpeg'
 import ffmpegInstaller from '@ffmpeg-installer/ffmpeg'
-import { createCanvas } from '@napi-rs/canvas'
+import { getCanvas } from '../../src/lib/VEA-canvas.js'
 import config from '../../config.js'
 
 ffmpeg.setFfmpegPath(ffmpegInstaller.path)
@@ -76,6 +76,7 @@ async function handler(m, { sock }) {
 
         const size = 512
 
+        const { createCanvas } = await getCanvas()
         const canvas = createCanvas(size, size)
         const ctx = canvas.getContext('2d')
 

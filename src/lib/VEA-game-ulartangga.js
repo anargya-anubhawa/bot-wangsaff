@@ -1,4 +1,4 @@
-import { createCanvas, loadImage } from '@napi-rs/canvas'
+import { getCanvas } from './VEA-canvas.js'
 import axios from 'axios'
 
 const BOARD_MAPS = [
@@ -41,6 +41,7 @@ const DICE_STICKERS = [
  */
 async function drawBoard(boardImageURL, user1 = null, user2 = null, user3 = null, user4 = null, stabil_x = 20, stabil_y = 20) {
     try {
+        const { createCanvas, loadImage } = await getCanvas();
         const boardImgRes = await axios.get(boardImageURL, { responseType: 'arraybuffer', timeout: 15000 });
         const boardImg = await loadImage(boardImgRes.data);
         const canvas = createCanvas(boardImg.width, boardImg.height);

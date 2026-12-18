@@ -1,4 +1,4 @@
-import { createCanvas, loadImage } from '@napi-rs/canvas';
+import { getCanvas } from '../../src/lib/VEA-canvas.js';
 import axios from 'axios';
 
 
@@ -66,6 +66,7 @@ async function handler(m, { sock }) {
             'https://c.termai.cc/i132/s2x.png'
         ]
 
+        const { createCanvas, loadImage } = await getCanvas()
         let bgImage = null
         for (const url of bgUrls) {
             try {

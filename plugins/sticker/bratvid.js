@@ -3,7 +3,6 @@
 import axios from 'axios'
 import config from '../../config.js'
 import te from '../../src/lib/VEA-error.js'
-import { bratVid } from 'brat-canvas/video'
 import fs from 'fs'
 import path from 'path'
 import os from 'os'
@@ -34,6 +33,9 @@ async function handler(m, { sock }) {
     
     try {
         const tempFile = path.join(os.tmpdir(), `brat-${Date.now()}.webp`)
+        // Loaded lazily: `brat-canvas/video` pulls in its own @napi-rs/canvas
+        // (~400 MB RSS) and is only needed when this command actually runs.
+        const { bratVid } = await import('brat-canvas/video')
         const url = await bratVid(text, {
             outputFormat: 'mp4',
         })

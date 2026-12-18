@@ -1,4 +1,4 @@
-import { createCanvas, loadImage } from '@napi-rs/canvas';
+import { getCanvas } from '../../src/lib/VEA-canvas.js';
 import axios from 'axios';
 import { GX_CORE_CONFIG } from "../../GX.js";
 
@@ -80,6 +80,7 @@ async function handler(m, { sock }) {
             }
         }
 
+        const { createCanvas, loadImage } = await getCanvas()
         const [avatar, background] = await Promise.all([
             loadImage(ppBuffer),
             loadImage(BG_URL)

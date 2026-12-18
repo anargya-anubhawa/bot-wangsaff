@@ -1,4 +1,4 @@
-import { createCanvas, loadImage } from "@napi-rs/canvas";
+import { getCanvas } from "./VEA-canvas.js";
 
 function getTokenWidth(ctx, token, fontSize) {
   if (token.type === "space") return ctx.measureText(" ").width;
@@ -102,6 +102,7 @@ export async function drawBrat({
   textBaseline = "middle"
 }) {
   let bg = null;
+  const { createCanvas, loadImage } = await getCanvas();
   if (bgUrl) {
     bg = await loadImage(bgUrl);
     width = width || bg.width;

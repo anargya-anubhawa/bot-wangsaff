@@ -1,6 +1,6 @@
 
 
-import { createCanvas, loadImage, GlobalFonts } from "@napi-rs/canvas";
+import { getCanvas } from "../../src/lib/VEA-canvas.js";
 import fs from "fs";
 import fsp from "fs/promises";
 import path from "path";
@@ -272,6 +272,7 @@ function drawCenteredText(ctx, text, zone) {
 }
 
 async function createBratImage(text, template) {
+  const { createCanvas, loadImage, GlobalFonts } = await getCanvas();
   if (!isFontLoaded) {
     const fontBuffer = await downloadBuffer(BRAT_FONT_URL);
     GlobalFonts.register(fontBuffer, TEXT_STYLE.fontFamily);
@@ -290,6 +291,7 @@ async function createBratImage(text, template) {
 }
 
 async function createFrame(image, text, filePath, template) {
+  const { createCanvas } = await getCanvas();
   const canvas = createCanvas(CANVAS.width, CANVAS.height);
   const ctx = canvas.getContext("2d");
 
@@ -345,6 +347,7 @@ async function createBratVideo(text, template) {
   const outputPath = path.join(tmpDir, "output.mp4");
 
   try {
+    const { createCanvas, loadImage, GlobalFonts } = await getCanvas();
     if (!isFontLoaded) {
       const fontBuffer = await downloadBuffer(BRAT_FONT_URL);
       GlobalFonts.register(fontBuffer, TEXT_STYLE.fontFamily);

@@ -1,6 +1,6 @@
 
 
-import { createCanvas, loadImage, GlobalFonts } from "@napi-rs/canvas";
+import { getCanvas } from "../../src/lib/VEA-canvas.js";
 import fs from "fs";
 import path from "path";
 import fetch from "node-fetch";
@@ -131,6 +131,7 @@ async function getEmojiImage(emoji) {
     `${unified}.png`
   );
   if (!fs.existsSync(filePath)) return null;
+  const { loadImage } = await getCanvas();
   return await loadImage(fs.readFileSync(filePath));
 }
 
@@ -217,6 +218,7 @@ async function handler(m, { sock }) {
       return;
     }
 
+    const { createCanvas, loadImage, GlobalFonts } = await getCanvas();
     const template = TEMPLATES[cmd];
     if (!template) {
       throw new Error("Template tidak ditemukan");
