@@ -382,6 +382,53 @@ async function shutdown(signal) {
 
 process.on("SIGINT", () => shutdown("SIGINT"));
 process.on("SIGTERM", () => shutdown("SIGTERM"));
+
+/*
+ * SIGBUS is a NATIVE fault (a memory-mapped page that could not be resolved:
+ * a file truncated under an mmap, or the kernel refusing to fault a page in
+ * because memory/overcommit is exhausted). Node's normal `uncaughtException`
+ * handler never sees it, and the built-in supervisor only reports
+ * `bot stopped (signal SIGBUS)`. Installing a handler lets the worker print the
+ * evidence we need to tell the two causes apart before it dies:
+ *   • the memory situation (free / overcommit / commit), and
+ *   • which files this process has `mmap`ed (the usual SIGBUS suspects are
+ *     native addons and anything a concurrent writer truncated).
+ * The stack trace itself only comes from gdb or a core — see tools/sigbus-diag.sh.
+ */
+function reportSigbus(signal) {
+  return () => {
+    try {
+      const maps = fs.readFileSync("/proc/self/maps", "utf8");
+      const mapped = new Set();
+      for (const line of maps.split("\n")) {
+        const file = line.trim().split(/\s+/).slice(5).join(" ");
+        if (!file) continue;
+        mapped.add(file + (line.includes("(deleted)") ? " (deleted)" : ""));
+      }
+      const meminfo = fs
+        .readFileSync("/proc/meminfo", "utf8")
+        .split("\n")
+        .filter((l) => /^(MemTotal|MemAvailable|SwapTotal|SwapFree|Committed_AS)/.test(l))
+        .join(" · ");
+      logger.error(
+        `${signal} — native fault. ${meminfo || "(no /proc/meminfo)"} · mapped files: ${mapped.size} (see stderr)`,
+      );
+      process.stderr.write(`\n[VEA] ${signal} diagnostic\n`);
+      process.stderr.write(`  memory: ${meminfo}\n`);
+      for (const f of mapped) process.stderr.write(`  mmap: ${f}\n`);
+      process.stderr.write(`[VEA] run tools/sigbus-diag.sh for the native stack trace\n`);
+    } catch {
+      /* the report itself must never mask the crash */
+    }
+    // Exit with a non-zero, non-75 code so the supervisor restarts us with
+    // backoff (the same path as any crash) instead of treating this as a
+    // requested restart.
+    process.exit(135);
+  };
+}
+
+process.on("SIGBUS", reportSigbus("SIGBUS"));
+
 // A clean exit (e.g. `process.exit(0)` from the control console) must always
 // release the lock so the next start is never blocked by a ghost holder.
 process.on("exit", releaseInstanceLock);
