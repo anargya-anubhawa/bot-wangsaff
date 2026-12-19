@@ -15,6 +15,7 @@ import { logCommand, logger } from "../lib/logger.js";
 import { getUptime } from "./connection.js";
 import { makeGlobals, runLegacyHook } from "../src/lib/VEA-legacy.js";
 import { handleFlowAction } from "../lib/flow-router.js";
+import { runPendingConsumers } from "../lib/pending-consumers.js";
 import { runModeration, runDirectVirtexCheck } from "../lib/moderation.js";
 import { runFilters } from "../lib/filters.js";
 import { checkGroupCooldown, applyGroupCooldown, getGroupCooldown } from "../lib/cooldown.js";
@@ -685,6 +686,12 @@ export async function messageHandler(rawMsg, sock) {
       if (await handleFlowAction(m, ctx)) return;
     } catch (error) {
       logger.error(`flow dispatch: ${error.message}`);
+    }
+    /* pending-input consumers (menu → user mengetik argumen berikutnya) */
+    try {
+      if (await runPendingConsumers(m, ctx)) return;
+    } catch (error) {
+      logger.error(`pending consumer: ${error.message}`);
     }
   }
 
