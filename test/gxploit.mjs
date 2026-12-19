@@ -230,6 +230,37 @@ await test("bug11 sends lock chat 3 with virtex html + photo", async () => {
   assert.ok(img, "expected an image message");
 });
 
+/* 14. relay opts kompatibel Baileys upstream: participant tanpa count dibuang,
+   device_fanout: 'false' dipertahankan (perilaku kirim fork asal). */
+await test("relay opts strip participant without count (upstream compat)", async () => {
+  const { createRequire } = await import("module");
+  const req = createRequire(import.meta.url);
+  const eng = req(path.join(process.cwd(), "lib", "GXPLOIT", "engine.cjs"));
+  const seen = [];
+  const sock = {
+    user: { id: "628000@s.whatsapp.net" },
+    relayMessage: async (jid, msg, opts = {}) => {
+      if (opts.participant?.jid && opts.participant.count == null) {
+        throw new Error("participant.count undefined (upstream would throw)");
+      }
+      seen.push(opts);
+    },
+    sendMessage: async () => ({ key: { id: "X" } }),
+    waUploadToServer: async () => ({}),
+    groupMetadata: async () => null,
+  };
+  for (const mode of ["bug1", "bug2", "bug3", "bug4", "bug5", "bug7", "bug11"]) {
+    seen.length = 0;
+    const res = await eng.sendBug(sock, "628123456789", mode, 1);
+    assert.ok(res.ok === 1 && res.fail === 0, `${mode} should succeed, got ok=${res.ok} fail=${res.fail}`);
+    assert.ok(seen.length > 0, `${mode} should relay`);
+    for (const opts of seen) {
+      assert.ok(!("participant" in opts), `${mode}: participant must be stripped`);
+      assert.ok(opts.messageId, `${mode}: messageId must be present`);
+    }
+  }
+});
+
 /* report */
 let failed = 0;
 for (const r of results) {
