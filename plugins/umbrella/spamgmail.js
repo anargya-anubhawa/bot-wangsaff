@@ -7,12 +7,12 @@
 import { createRequire } from "module";
 
 const require = createRequire(import.meta.url);
-const engine = require("../../lib/umbrella/engine.cjs");
+const engine = require("../../lib/GXPLOIT/engine.cjs");
 
 const pluginConfig = {
   name: "spamgmail",
   alias: ["mailspam"],
-  category: "umbrella",
+  category: "GXPLOIT",
   description: "Spam email via daftar akun gmail.json",
   usage: ".spamgmail <email> <subject> <message>",
   examples: [".spamgmail target@mail.com Halo Pesan tes"],

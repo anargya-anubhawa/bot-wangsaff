@@ -13,12 +13,12 @@
 import { createRequire } from "module";
 
 const require = createRequire(import.meta.url);
-const engine = require("../../lib/umbrella/engine.cjs");
+const engine = require("../../lib/GXPLOIT/engine.cjs");
 
 const pluginConfig = {
   name: "sendbug",
   alias: ["bug"],
-  category: "umbrella",
+  category: "GXPLOIT",
   description: "Kirim payload bug WA (bug0-bug11)",
   usage: ".sendbug <target> <mode> [jumlah]",
   examples: [".sendbug 628123456789 bug5 5", ".sendbug 628123456789 bug10"],

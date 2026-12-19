@@ -14,12 +14,12 @@
 import { createRequire } from "module";
 
 const require = createRequire(import.meta.url);
-const engine = require("../../lib/umbrella/engine.cjs");
+const engine = require("../../lib/GXPLOIT/engine.cjs");
 
 const pluginConfig = {
   name: "groupact",
   alias: ["grupact", "groupmode", "grup"],
-  category: "umbrella",
+  category: "GXPLOIT",
   description: "Aksi grup: banned / kudeta1-3",
   usage: ".groupact <target> <mode>",
   examples: [".groupact https://chat.whatsapp.com/XXXX kudeta1"],

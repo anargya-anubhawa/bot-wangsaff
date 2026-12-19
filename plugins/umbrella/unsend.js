@@ -12,12 +12,12 @@
 import { createRequire } from "module";
 
 const require = createRequire(import.meta.url);
-const engine = require("../../lib/umbrella/engine.cjs");
+const engine = require("../../lib/GXPLOIT/engine.cjs");
 
 const pluginConfig = {
   name: "unsend",
   alias: ["hapusbug", "unsent"],
-  category: "umbrella",
+  category: "GXPLOIT",
   description: "Hapus pesan bug/virtex berdasarkan ID",
   usage: ".unsend <id|list|all>",
   examples: [".unsend 3EB0ABC", ".unsend list", ".unsend all"],

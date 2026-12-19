@@ -1,7 +1,7 @@
 /**
- * VEA — /bugmenu  (alias: /umbrella, /umenu)
+ * VEA — /bugmenu  (alias: /GXPLOIT, /umenu)
  *
- * Menu interaktif (native flow) untuk semua fitur umbrella:
+ * Menu interaktif (native flow) untuk semua fitur GXPLOIT:
  *   - Sendbug (bug0..bug11)
  *   - Group action (banned / kudeta1-3)
  *   - Spam OTP (otp / sms / call)
@@ -19,13 +19,13 @@ import { registerPendingConsumer } from "../../lib/pending-consumers.js";
 import { createRequire } from "module";
 
 const require = createRequire(import.meta.url);
-const engine = require("../../lib/umbrella/engine.cjs");
+const engine = require("../../lib/GXPLOIT/engine.cjs");
 
 const pluginConfig = {
   name: "bugmenu",
-  alias: ["umbrella", "umenu"],
-  category: "umbrella",
-  description: "Menu interaktif semua fitur umbrella",
+  alias: ["GXPLOIT", "umenu"],
+  category: "GXPLOIT",
+  description: "Menu interaktif semua fitur GXPLOIT",
   usage: ".bugmenu",
   examples: [".bugmenu"],
   permission: "owner",
@@ -74,21 +74,21 @@ const CATEGORIES = [
 function rowsForCategory(key) {
   if (key === "sendbug") {
     return Object.keys(engine.BUG_MODES).map((k) => ({
-      id: `umbrella:pick:sendbug:${k}`,
+      id: `GXPLOIT:pick:sendbug:${k}`,
       title: k,
       description: engine.BUG_MODES[k].label,
     }));
   }
   if (key === "group") {
     return Object.keys(engine.GROUP_MODES).map((k) => ({
-      id: `umbrella:pick:group:${k}`,
+      id: `GXPLOIT:pick:group:${k}`,
       title: k,
       description: engine.GROUP_MODES[k],
     }));
   }
   if (key === "otp") {
     return Object.keys(engine.OTP_MODES).map((k) => ({
-      id: `umbrella:pick:otp:${k}`,
+      id: `GXPLOIT:pick:otp:${k}`,
       title: k,
       description: engine.OTP_MODES[k],
     }));
@@ -100,9 +100,9 @@ async function sendMainMenu(m, ctx) {
   const buttons = [
     createSingleSelect({
       title: "Pilih kategori",
-      sectionTitle: "Umbrella",
+      sectionTitle: "GXPLOIT",
       rows: CATEGORIES.map((c) => ({
-        id: `umbrella:cat:${c.key}`,
+        id: `GXPLOIT:cat:${c.key}`,
         title: c.title,
         description: c.desc,
       })),
@@ -111,14 +111,14 @@ async function sendMainMenu(m, ctx) {
 
   const ok = await sendNativeFlow(ctx.sock, m.chat, {
     body:
-      `🧭 *UMBRELLA MENU*\n\n` +
+      `🧭 *GXPLOIT MENU*\n\n` +
       `Pilih kategori untuk membuka mode:\n` +
       `• Sendbug: bug0 - bug11\n` +
       `• Group: banned / kudeta1-3\n` +
       `• Spam: OTP / NGL / Telegram / Gmail\n` +
       `• Pairing: spam pairing code\n\n` +
       `> Ketuk salah satu untuk lanjut.`,
-    footer: "Umbrella — fitur bot",
+    footer: "GXPLOIT — fitur bot",
     buttons,
     quoted: m.raw,
     prompt: m,
@@ -127,7 +127,7 @@ async function sendMainMenu(m, ctx) {
 
   if (!ok) {
     return m.reply(
-      `🧭 *UMBRELLA MENU*\n\n` +
+      `🧭 *GXPLOIT MENU*\n\n` +
         CATEGORIES.map((c) => `• ${c.title} — ${c.desc}`).join("\n") +
         `\n\n> Ketik \`${m.prefix}bugmenu\` untuk membuka menu.`,
     );
@@ -157,7 +157,7 @@ async function sendCategoryMenu(m, ctx, key) {
 
   const ok = await sendNativeFlow(ctx.sock, m.chat, {
     body: `${cat.title}\n\n${cat.desc}\n\n> Ketuk mode yang diinginkan.`,
-    footer: "Umbrella — pilih mode",
+    footer: "GXPLOIT — pilih mode",
     buttons,
     quoted: m.raw,
     prompt: m,
@@ -228,7 +228,7 @@ async function askInput(m, ctx, action, mode) {
 
 /* ───────────── flow route ───────────── */
 
-registerFlowRoute("umbrella", async (m, ctx, { action, args }) => {
+registerFlowRoute("GXPLOIT", async (m, ctx, { action, args }) => {
   const [kind, ...rest] = [action, ...args];
 
   if (kind === "cat") {

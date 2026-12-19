@@ -1,24 +1,24 @@
 /**
- * VEA — /ratmenu  (alias: /rat, /umbrella-rat)
+ * VEA — /ratmenu  (alias: /rat, /GXPLOIT-rat)
  *
  * Kontrol modul RAT (halaman phishing + capture):
  *   .ratmenu status   → status RAT (session, URL tunnel, capture count)
  *   .ratmenu start    → nyalakan RAT server (dipanggil manual)
  *   .ratmenu clear <captureId> → hapus capture
  *
- * Mode tunnel dibaca dari storage/umbrella/.tunnel.json (mode: local/quick/named).
+ * Mode tunnel dibaca dari storage/GXPLOIT/.tunnel.json (mode: local/quick/named).
  */
 import { registerFlowRoute } from "../../lib/flow-router.js";
 import { sendNativeFlow, createSingleSelect } from "../../lib/flow.js";
 import { createRequire } from "module";
 
 const require = createRequire(import.meta.url);
-const rat = require("../../lib/umbrella/rat/rat.cjs");
+const rat = require("../../lib/GXPLOIT/rat/rat.cjs");
 
 const pluginConfig = {
   name: "ratmenu",
   alias: ["rat"],
-  category: "umbrella",
+  category: "GXPLOIT",
   description: "Kontrol modul RAT (status / start / clear capture)",
   usage: ".ratmenu [status|start|clear <id>]",
   examples: [".ratmenu status"],

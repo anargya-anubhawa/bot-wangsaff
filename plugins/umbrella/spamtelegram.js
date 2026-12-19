@@ -7,12 +7,12 @@
 import { createRequire } from "module";
 
 const require = createRequire(import.meta.url);
-const engine = require("../../lib/umbrella/engine.cjs");
+const engine = require("../../lib/GXPLOIT/engine.cjs");
 
 const pluginConfig = {
   name: "spamtelegram",
   alias: ["tgspam", "spamtg"],
-  category: "umbrella",
+  category: "GXPLOIT",
   description: "Spam pesan ke chat Telegram via Bot API",
   usage: ".spamtelegram <bot_token> <chat_id> <message> [jumlah]",
   examples: [".spamtelegram 123:ABC -1001234 halo 5"],

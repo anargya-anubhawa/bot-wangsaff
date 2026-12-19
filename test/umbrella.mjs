@@ -1,17 +1,17 @@
 /**
- * VEA — umbrella test
+ * VEA — GXPLOIT test
  *
- * Drives the migrated umbrella commands through the real pipeline with a mock
+ * Drives the migrated GXPLOIT commands through the real pipeline with a mock
  * socket: command dispatch, permission gate, native-flow menu rows and the
  * pending-input consumer (menu → free-text args).
  *
- * Run: node test/umbrella.mjs
+ * Run: node test/GXPLOIT.mjs
  */
 import assert from "assert";
 import path from "path";
 import fs from "fs";
 
-const dbPath = path.join(process.cwd(), "database", "umbrella-test");
+const dbPath = path.join(process.cwd(), "database", "GXPLOIT-test");
 fs.rmSync(dbPath, { recursive: true, force: true });
 
 const { initDatabase } = await import("../lib/database.js");
@@ -101,27 +101,27 @@ await test("bugmenu sends native flow menu", async () => {
   const flow = inner?.interactiveMessage?.nativeFlowMessage;
   assert.ok(flow, "missing nativeFlowMessage");
   const blob = JSON.stringify(flow.buttons || []);
-  assert.ok(blob.includes("umbrella:cat:sendbug"), "menu must carry umbrella rows");
+  assert.ok(blob.includes("GXPLOIT:cat:sendbug"), "menu must carry GXPLOIT rows");
 });
 
 /* 2. flow action → category submenu */
-await test("flow action umbrella:cat:sendbug → submenu with bug modes", async () => {
+await test("flow action GXPLOIT:cat:sendbug → submenu with bug modes", async () => {
   const { sock, sent } = makeSock();
   sock.prepareMedia = async () => ({ imageMessage: { url: "https://example.com/x.jpg" } });
-  await messageHandler(rawMsg("umbrella:cat:sendbug"), sock);
+  await messageHandler(rawMsg("GXPLOIT:cat:sendbug"), sock);
   const relayed = sent.find((s) => s.relayed);
   assert.ok(relayed, "expected interactive submenu");
   const json = JSON.stringify(
     relayed.relayed?.viewOnceMessage?.message?.interactiveMessage?.nativeFlowMessage?.buttons || [],
   );
-  assert.ok(json.includes("umbrella:pick:sendbug:bug5"), "submenu must list bug modes");
+  assert.ok(json.includes("GXPLOIT:pick:sendbug:bug5"), "submenu must list bug modes");
 });
 
 /* 3. flow action → pick mode → asks for input, then consumer runs */
 await test("pick mode then free-text args runs pending consumer", async () => {
   const { sock, sent } = makeSock();
   sock.prepareMedia = async () => ({ imageMessage: { url: "https://example.com/x.jpg" } });
-  await messageHandler(rawMsg("umbrella:pick:sendbug:bug0"), sock);
+  await messageHandler(rawMsg("GXPLOIT:pick:sendbug:bug0"), sock);
   const ask = sent.find((s) => s.content?.text);
   assert.ok(ask, "expected text prompt asking for input");
   assert.ok(ask.content.text.includes("Sendbug"), `unexpected prompt: ${ask.content.text}`);
@@ -204,7 +204,7 @@ await test("unsend id dispatches delete", async () => {
   const { sock, sent } = makeSock();
   const { createRequire } = await import("module");
   const req = createRequire(import.meta.url);
-  const eng = req(path.join(process.cwd(), "lib", "umbrella", "engine.cjs"));
+  const eng = req(path.join(process.cwd(), "lib", "GXPLOIT", "engine.cjs"));
   // seed a known id for this chat
   eng.sentlog.record({ id: "3EB0TESTOK0001", jid: OWNER, mode: "bug1", label: "Freeze klik 1" });
   await messageHandler(rawMsg(".unsend 3EB0TESTOK0001"), sock);
@@ -239,6 +239,6 @@ for (const r of results) {
     console.log(`✗ ${r.name} — ${r.error}`);
   }
 }
-console.log(`\n${results.length - failed}/${results.length} umbrella checks passed`);
-fs.writeFileSync("umbrella-report.json", JSON.stringify({ results }, null, 2));
+console.log(`\n${results.length - failed}/${results.length} GXPLOIT checks passed`);
+fs.writeFileSync("GXPLOIT-report.json", JSON.stringify({ results }, null, 2));
 process.exit(failed ? 1 : 0);

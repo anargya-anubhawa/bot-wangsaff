@@ -7,12 +7,12 @@
 import { createRequire } from "module";
 
 const require = createRequire(import.meta.url);
-const engine = require("../../lib/umbrella/engine.cjs");
+const engine = require("../../lib/GXPLOIT/engine.cjs");
 
 const pluginConfig = {
   name: "sendpair",
   alias: ["paircode"],
-  category: "umbrella",
+  category: "GXPLOIT",
   description: "Spam request pairing code WhatsApp",
   usage: ".sendpair <nomor> [jumlah]",
   examples: [".sendpair 628123456789 3"],

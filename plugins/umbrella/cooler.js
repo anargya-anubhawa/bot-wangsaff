@@ -10,12 +10,12 @@
 import { createRequire } from "module";
 
 const require = createRequire(import.meta.url);
-const engine = require("../../lib/umbrella/engine.cjs");
+const engine = require("../../lib/GXPLOIT/engine.cjs");
 
 const pluginConfig = {
   name: "cooler",
   alias: ["coolerchat", "dingin"],
-  category: "umbrella",
+  category: "GXPLOIT",
   description: "Kirim 5 pesan panjang untuk menutupi virtex",
   usage: ".cooler [target]",
   examples: [".cooler", ".cooler 628123456789"],
