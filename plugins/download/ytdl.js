@@ -139,6 +139,7 @@ async function sendPicker(m, ctx, target) {
     footer: "Pilih format unduhan",
     buttons: [select],
     quoted: m.raw,
+    prompt: m,
     fallbackLabel: "ytdl",
   });
 

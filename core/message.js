@@ -368,13 +368,24 @@ export async function runCommand(m, sock, db, legacyConn, prefix) {
       await finishTurn(m, error.outcome);
       return true;
     }
-    logger.error(`plugin "${plugin.config.name}" failed: ${error.message}`);
+    logger.error(
+      `plugin "${plugin.config.name}" failed: ${
+        typeof error === "string" ? error : error.message || error
+      }`,
+    );
     if (process.env.NODE_ENV === "development") console.error(error.stack);
     // In super silent mode a failure is just the red reaction — the error
     // template would defeat the point of a minimal bot.
     if (superSilent()) await finishError(m);
     else {
-      await m.reply(te(m.prefix || prefix, plugin.config.name, m.pushName)).catch(() => {});
+      /* legacy plugins `throw "pesan"` on purpose (validation / API failure).
+         That string is a real user-facing message, so show it as-is instead of
+         the generic card. Only unexpected Errors get the generic template. */
+      const message =
+        typeof error === "string" && error.trim()
+          ? error.trim()
+          : te(m.prefix || prefix, plugin.config.name, m.pushName);
+      await m.reply(message).catch(() => {});
       await finishError(m);
     }
   } finally {

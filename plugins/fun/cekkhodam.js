@@ -2,7 +2,19 @@
 
 import fs from 'fs'
 import path from 'path'
-import gtts from 'gtts'
+/* `gtts` is an optional dependency (not in package.json). Import it lazily so
+   this plugin still loads and falls back to a text reply when it is absent. */
+let _gtts = null
+async function loadGtts() {
+  if (_gtts !== null) return _gtts
+  try {
+    const mod = await import('gtts')
+    _gtts = mod.default || mod
+  } catch {
+    _gtts = false
+  }
+  return _gtts
+}
 const pluginConfig = {
     name: 'cekkhodam',
     alias: ['khodam', 'cekhodam'],
@@ -71,7 +83,7 @@ function getRandomKhodam() {
     const idx = Math.floor(Math.random() * KHODAMS.length)
     return KHODAMS[idx]
 }
-function handler(m, { sock }) {
+async function handler(m, { sock }) {
     let targetJid = m.sender
     let targetName = m.pushName || m.sender.split('@')[0]
     if (m.quoted) {
@@ -85,7 +97,12 @@ function handler(m, { sock }) {
     }
     const khodam = getRandomKhodam()
     let txt = `Halo kak ${targetName || ""}, Khodam kamu adalah ${khodam.name}, Khodam ini memiliki arti: ${khodam.meaning}`
-    const tts = new gtts(txt, 'id')
+    const Gtts = await loadGtts()
+    if (!Gtts) {
+      /* gtts unavailable — reply the same text instead of failing silently */
+      return m.reply(txt)
+    }
+    const tts = new Gtts(txt, 'id')
     const id = Date.now()
     const tempPath = path.join(process.cwd(), 'temp', `khodam-${id}.mp3`)
     tts.save(tempPath, async function (err) {

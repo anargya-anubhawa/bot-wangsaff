@@ -1,8 +1,8 @@
-import { GX_CORE_CONFIG } from "../../GX.js";
+import { VEA_CORE_CONFIG } from "../../VEA.js";
 
 
 import config from "../../config.js";
-import te from "../../src/lib/GX-error.js";
+import te from "../../src/lib/VEA-error.js";
 
 const pluginConfig = {
   name: "confess",
@@ -126,8 +126,8 @@ async function replyHandler(m, { sock }) {
   const replyMessage = m.body?.trim();
   if (!replyMessage) return false;
 
-  const saluranId = GX_CORE_CONFIG.saluran?.id || "120363400911374213@newsletter";
-  const saluranName = GX_CORE_CONFIG.saluran?.name || GX_CORE_CONFIG.bot?.name || "GX-AI";
+  const saluranId = VEA_CORE_CONFIG.saluran?.id || "120363400911374213@newsletter";
+  const saluranName = VEA_CORE_CONFIG.saluran?.name || VEA_CORE_CONFIG.bot?.name || "GX-AI";
 
   const replyText = `💌 *ADA BALASAN MENFESS NIH KAK!* 💌\n\n` +
     `Orang yang kamu kirimin menfess tadi barusan balas pesanmu:\n\n` +

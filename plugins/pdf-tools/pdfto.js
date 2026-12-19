@@ -94,6 +94,7 @@ async function sendPicker(m, ctx, job) {
     ],
     messageParamsJson: buildMessageParams({ listTitle: "FORMAT", buttonTitle: "PILIH" }),
     quoted: m.raw,
+    prompt: m,
     mentionedJid: m.sender ? [m.sender] : [],
     fallbackLabel: "pdfto",
   });

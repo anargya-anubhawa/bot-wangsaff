@@ -1,7 +1,7 @@
 
 
-import { getRandomItem } from '../../src/lib/GX-game-data.js'
-import { fetchBuffer } from '../../src/lib/GX-utils.js'
+import { getRandomItem } from '../../src/lib/VEA-game-data.js'
+import { fetchBuffer } from '../../src/lib/VEA-utils.js'
 const pluginConfig = {
     name: 'renungan',
     alias: ['motivasi', 'mutiara'],

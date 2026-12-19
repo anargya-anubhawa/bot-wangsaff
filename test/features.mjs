@@ -1051,7 +1051,9 @@ await test("whitelist add/list/del", async () => {
 /* The group level/XP system was removed. These tests pin its absence. */
 
 await test("leveling commands are gone", async () => {
-  for (const name of ["level", "top", "setuplevel", "levelstatus", "resetlevel"]) {
+  /* `top` was here too, but plugins/fun/top.js is an unrelated group command
+     ("random top 5 members") that came back with the fun plugin bundle. */
+  for (const name of ["level", "setuplevel", "levelstatus", "resetlevel"]) {
     assert.equal(getPlugin(name), undefined, `${name} should no longer be registered`);
   }
 });
@@ -2525,11 +2527,14 @@ await test(".checkupdate reports unconfigured when GITHUB_REPO is unset", async 
   assert.ok(text.toLowerCase().includes("belum dikonfigurasi"), `got: ${text}`);
 });
 
-await test(".update bare shows the usage card", async () => {
+await test(".update bare applies (no usage card)", async () => {
   const { sock, sent } = makeSock();
   await messageHandler(rawMsg(".update", { sender: OWNER, group: null }), sock);
   const text = textOf(sent);
-  assert.ok(text.includes("Parameter tersedia"), `bare .update must show the usage card: ${text}`);
+  /* bare `.update` runs the handler (doApply); with GITHUB_REPO unset that
+     reports "belum dikonfigurasi" — it must NOT show the usage card. */
+  assert.ok(!text.includes("Parameter tersedia"), `bare .update must not show the usage card: ${text}`);
+  assert.ok(text.toLowerCase().includes("belum dikonfigurasi"), `got: ${text}`);
 });
 
 await test(".update help renders the usage card", async () => {

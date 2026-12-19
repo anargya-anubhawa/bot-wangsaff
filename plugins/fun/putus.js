@@ -4,7 +4,7 @@
  * Putus - End relationship
  */
 
-import { getDatabase } from '../../src/lib/GX-database.js'
+import { getDatabase } from '../../src/lib/VEA-database.js'
 const pluginConfig = {
     name: 'putus',
     alias: ['breakup', 'cerai'],

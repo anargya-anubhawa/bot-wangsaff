@@ -1,11 +1,7 @@
-
-
 import { addExifToWebp } from '../../src/lib/VEA-exif.js'
-import axios from 'axios'
 import config from '../../config.js'
 import { f } from '../../src/lib/VEA-http.js'
 import te from '../../src/lib/VEA-error.js'
-const NEOXR_APIKEY = config.APIkey?.neoxr || 'Milik-Bot-VEA'
 const pluginConfig = {
     name: 'attp',
     alias: ['attp2', 'attp3'],
@@ -20,10 +16,6 @@ const pluginConfig = {
     cooldown: 10,
     energi: 1,
     isEnabled: true
-}
-function getRandomColor() {
-    const colors = ['FF5733', 'C70039', '900C3F', '581845', '2E86AB', 'A23B72', 'F18F01', 'C73E1D', '3A0CA3', '7209B7', '4361EE', '4CC9F0']
-    return colors[Math.floor(Math.random() * colors.length)]
 }
 async function handler(m, { sock }) {
     let text = m.text?.trim()
@@ -42,18 +34,22 @@ async function handler(m, { sock }) {
     }
     m.react('🕕')
     try {
-        const color = getRandomColor()
-        const url = `https://api.neoxr.eu/api/attp3?text=${encodeURIComponent(text)}&color=${color}&apikey=${NEOXR_APIKEY}`
-        const data = await f(url)
-        if (!data?.status || !data?.data?.url) {
-            throw new Error('API tidak mengembalikan data yang valid')
-        }
-        const stickerUrl = data.data.url
-        const stickerRes = await f(stickerUrl, 'buffer')
-        if (!stickerRes) throw new Error('Gagal mengunduh sticker dari server')
-        let finalSticker = stickerRes
+        /* The GIF from the maker API has to become an animated WEBP first —
+         * a raw GIF buffer is not a sticker and would fail to render. */
+        const url = `https://api.nexray.eu.cc/maker/attp?text=${encodeURIComponent(text)}`
+        const buffer = await f(url, 'buffer')
+        if (!buffer) throw new Error('Gagal mengunduh sticker dari server')
+        const getSharp = async () => (await import('sharp')).default
+        const webp = await (await getSharp())(buffer, { animated: true })
+            .resize(512, 512, {
+                fit: 'contain',
+                background: { r: 0, g: 0, b: 0, alpha: 0 }
+            })
+            .webp({ quality: 80 })
+            .toBuffer()
+        let finalSticker = webp
         try {
-            finalSticker = await addExifToWebp(stickerRes, {
+            finalSticker = await addExifToWebp(webp, {
                 packname: config.sticker.packname,
                 author: config.sticker.author
             })

@@ -1,6 +1,6 @@
 import { getCanvas } from '../../src/lib/VEA-canvas.js';
 import axios from 'axios';
-import { GX_CORE_CONFIG } from "../../GX.js";
+import { VEA_CORE_CONFIG } from "../../VEA.js";
 
 
 import config from '../../config.js';
@@ -119,8 +119,8 @@ async function handler(m, { sock }) {
 
         const buffer = canvas.toBuffer('image/png')
 
-        const saluranId = GX_CORE_CONFIG.saluran?.id || '120363402057133599@newsletter'
-        const saluranName = GX_CORE_CONFIG.saluran?.name || GX_CORE_CONFIG.bot?.name || 'GX-AI'
+        const saluranId = VEA_CORE_CONFIG.saluran?.id || '120363402057133599@newsletter'
+        const saluranName = VEA_CORE_CONFIG.saluran?.name || VEA_CORE_CONFIG.bot?.name || 'GX-AI'
 
         await sock.sendMessage(m.chat, {
             image: buffer,

@@ -1034,6 +1034,8 @@ async function handler(m, { sock }) {
     }
     return send(sock, m, txt.trim(), "🏆 Leaderboard", "👑 Top Pemain");
   }
+
+  return m.reply(`_❓ Subcommand tidak dikenal: *${sub}*_\n\n> Ketik \`.mct help\` untuk daftar perintah.`);
 }
 
 export { pluginConfig as config, handler };

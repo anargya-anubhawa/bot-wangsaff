@@ -393,6 +393,7 @@ async function showSettings(m, ctx, note = "") {
     buttons: settingsButtons(),
     messageParamsJson: buildMessageParams({ listTitle: "BACKUP", buttonTitle: "PILIH" }),
     quoted: m.raw,
+    prompt: m,
     mentionedJid: [m.sender],
     fallbackLabel: "backup-settings",
   });

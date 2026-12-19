@@ -1,7 +1,5 @@
-
-
-import axios from 'axios'
 import config from '../../config.js'
+import { f } from '../../src/lib/VEA-http.js'
 import te from '../../src/lib/VEA-error.js'
 const pluginConfig = {
     name: 'bratcewek',
@@ -24,12 +22,16 @@ async function handler(m, { sock }) {
     if (!text) {
         return m.reply(`🖼️ *ʙʀᴀᴛ cᴇᴡᴇᴋ sᴛɪᴄᴋᴇʀ*\n\n> Masukkan teks\n\n\`Contoh: ${m.prefix}bratcewek Hai semua\``)
     }
-    
+
     m.react('🕕')
-    
+
     try {
-        const url = `https://api.deline.web.id/maker/cewekbrat?text=${encodeURIComponent(text)}`
-        await sock.sendImageAsSticker(m.chat, url, m, {
+        /* The dedicated `cewekbrat` endpoint is gone upstream; fall back to
+         * the plain brat maker so the command still produces a sticker. */
+        const url = `https://api.nexray.eu.cc/maker/brat?text=${encodeURIComponent(text)}`
+        const buffer = await f(url, 'buffer')
+        if (!buffer) throw new Error('Gagal mengunduh sticker dari server')
+        await sock.sendImageAsSticker(m.chat, buffer, m, {
             packname: config.sticker.packname,
             author: config.sticker.author
         })

@@ -213,6 +213,7 @@ async function renderFlow(m, ctx, state = {}) {
     buttons,
     messageParamsJson,
     quoted: m.raw,
+    prompt: m,
     mentionedJid: [m.sender],
     fallbackLabel: "altheora",
   });

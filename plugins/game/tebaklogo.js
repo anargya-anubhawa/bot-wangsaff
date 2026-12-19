@@ -14,7 +14,7 @@ let handler = async (m, { conn }) => {
   if (id in conn.game)
     return conn.reply(m.chat, 'Masih ada soal belum terjawab di chat ini', conn.game[id][0])
 
-  let src = JSON.parse(fs.readFileSync('../../json/tebaklogo.json', 'utf-8'))
+  let src = JSON.parse(fs.readFileSync(new URL('../../src/data/tebaklogo.json', import.meta.url), 'utf-8'))
   let json = src[Math.floor(Math.random() * src.length)]
 
   let caption = `

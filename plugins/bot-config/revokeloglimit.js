@@ -28,7 +28,9 @@ const pluginConfig = {
     { name: "MB", description: "Batas ukuran media revoke (MB)" },
     { name: "status", description: "Tampilkan batas saat ini" },
   ],
-  helpOnEmpty: true,
+  /* bare `.revokelimit` prints the current limit (handler: `if (!arg) statusText`)
+     — keep that instead of a usage card; help stays on `.revokelimit status`. */
+  helpOnEmpty: false,
   permission: "owner",
   cooldown: 3,
   isEnabled: true,

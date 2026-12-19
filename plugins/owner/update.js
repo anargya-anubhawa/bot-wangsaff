@@ -45,6 +45,9 @@ const pluginConfig = {
   ],
   permission: "owner",
   cooldown: 3,
+  /* bare `.update` applies the update (the check/help output tells the user to
+     run exactly this); help stays reachable via `.update help` / `.help update`. */
+  helpOnEmpty: false,
   isEnabled: true,
 };
 

@@ -1,6 +1,6 @@
 
 
-import te from '../../src/lib/GX-error.js'
+import te from '../../src/lib/VEA-error.js'
 const pluginConfig = {
     name: [
         'bego', 'goblok', 'janda', 'perawan', 'babi', 'tolol', 'pekok', 

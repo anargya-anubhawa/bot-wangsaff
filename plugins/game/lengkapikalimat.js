@@ -14,7 +14,7 @@ let handler = async (m, { conn, usedPrefix }) => {
   if (id in conn.lengkapikalimat)
     return m.reply('Masih ada soal yang belum terjawab di chat ini!')
 
-  let src = JSON.parse(fs.readFileSync('../../json/lengkapikalimat.json'))
+  let src = JSON.parse(fs.readFileSync(new URL('../../src/data/lengkapikalimat.json', import.meta.url), 'utf-8'))
   let json = src[Math.floor(Math.random() * src.length)]
 
   let soal = json.soal || '-'

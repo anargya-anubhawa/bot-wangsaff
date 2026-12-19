@@ -1,9 +1,9 @@
 
 
 import axios from "axios";
-import { getDatabase } from "../../src/lib/GX-database.js";
-import te from "../../src/lib/GX-error.js";
-import { prepareWAMessageMedia, generateWAMessageFromContent } from "ourin";
+import { getDatabase } from "../../src/lib/VEA-database.js";
+import te from "../../src/lib/VEA-error.js";
+import { prepareWAMessageMedia, generateWAMessageFromContent } from "@whiskeysockets/baileys";
 
 const pluginConfig = {
   name: ["gachahusbu", "husbuaction", "tinggalinhusbu", "husbuku", "suamiku"],

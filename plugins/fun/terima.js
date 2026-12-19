@@ -1,8 +1,8 @@
 
 
-import { getDatabase } from "../../src/lib/GX-database.js";
-import * as timeHelper from "../../src/lib/GX-time.js";
-import { saluranCtx } from "../../src/lib/GX-context.js";
+import { getDatabase } from "../../src/lib/VEA-database.js";
+import * as timeHelper from "../../src/lib/VEA-time.js";
+import { saluranCtx } from "../../src/lib/VEA-context.js";
 const pluginConfig = {
   name: "terima",
   alias: ["accept", "yes"],

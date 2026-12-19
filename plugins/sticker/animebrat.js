@@ -1,6 +1,3 @@
-
-
-import axios from 'axios'
 import config from '../../config.js'
 import { f } from '../../src/lib/VEA-http.js'
 import te from '../../src/lib/VEA-error.js'
@@ -25,12 +22,14 @@ async function handler(m, { sock }) {
     if (!text) {
         return m.reply(`🖼️ *ʙʀᴀᴛ ᴀɴɪᴍᴇ sᴛɪᴄᴋᴇʀ*\n\n> Masukkan teks\n\n\`Contoh: ${m.prefix}animebrat Hai semua\``)
     }
-    
+
     m.react('🕕')
-    
+
     try {
-        const url = `https://api.nexray.web.id/maker/bratanime?text=${encodeURIComponent(text)}`
-        await sock.sendImageAsSticker(m.chat, url, m, {
+        const url = `https://api.nexray.eu.cc/maker/bratanime?text=${encodeURIComponent(text)}`
+        const buffer = await f(url, 'buffer')
+        if (!buffer) throw new Error('Gagal mengunduh sticker dari server')
+        await sock.sendImageAsSticker(m.chat, buffer, m, {
             packname: config.sticker.packname,
             author: config.sticker.author
         })

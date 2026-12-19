@@ -401,7 +401,7 @@ async function handler(m, { sock }) {
     let template;
     let isVideo = false;
 
-    if (cmd === "bratgojo") {
+    if (cmd === "bratgojo" || cmd === "bratlocal") {
       template = TEMPLATES.gojo;
     } else if (cmd === "bratgojovid") {
       template = TEMPLATES.gojo;

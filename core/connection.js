@@ -856,11 +856,35 @@ export function getUptime() {
 export async function logout() {
   try {
     const sessionPath = path.join(process.cwd(), "storage", config.session?.folderName || "session");
-    if (connectionState.sock) await connectionState.sock.logout();
-    if (fs.existsSync(sessionPath)) fs.rmSync(sessionPath, { recursive: true, force: true });
+    const sock = connectionState.sock;
+    /* Supersede this generation and stop the watchdog before tearing the
+       socket down so a late close/update event cannot reconnect or restart us
+       after a deliberate logout. */
+    connectionGeneration++;
+    stopWatchdog();
     connectionState.isConnected = false;
+    connectionState.isReady = false;
+    connectionState.onlineSince = null;
     connectionState.sock = null;
     connectionState.connectedAt = null;
+    if (sock) {
+      try {
+        sock.ev?.removeAllListeners?.();
+      } catch {
+        /* ignore */
+      }
+      try {
+        await sock.logout();
+      } catch (error) {
+        logger.warn(`remote logout failed: ${error.message}`);
+      }
+      try {
+        sock.end?.(new Error("logged out"));
+      } catch {
+        /* ignore */
+      }
+    }
+    if (fs.existsSync(sessionPath)) fs.rmSync(sessionPath, { recursive: true, force: true });
     logger.success("logged out and session removed");
     return true;
   } catch (error) {

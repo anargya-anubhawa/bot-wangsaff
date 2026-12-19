@@ -2,7 +2,7 @@
 
 let handler = async(m, { conn, text }) => {
     if (!text) return conn.reply(m.chat, 'Masukan Namamu', m)
-    let age = umur.getRandom()
+    let age = umur[Math.floor(Math.random() * umur.length)]
     m.reply(`Nama Kamu: ${text}\nUmur ${age}`)
 }
 handler.help = ['tebakumur'].map(v => v + ' <name>')

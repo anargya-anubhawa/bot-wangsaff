@@ -1,6 +1,6 @@
 
 
-import { getRandomItem } from '../../src/lib/GX-game-data.js'
+import { getRandomItem } from '../../src/lib/VEA-game-data.js'
 const pluginConfig = {
     name: 'bucin',
     alias: ['gombal', 'love', 'romantis'],

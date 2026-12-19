@@ -220,16 +220,18 @@ const config = {
     banned: "🚫 *You are banned* from using this bot.",
     rejectCall: "🚫 *Please don't call the bot.* Send a message instead.",
     //❓ Command not found.
-    notFound: "",
+    notFound: "❓ *Unknown command:* `%command%`",
     groupOnlyExplicit: "Perintah ini hanya dapat digunakan di dalam grup.",
     //🔒 *Grup belum terdaftar.* Hubungi owner untuk mendaftarkan grup ini.
-    unregisteredGroup: "",
-    genericError: "*Error*",
+    unregisteredGroup:
+      "🔒 *Grup belum terdaftar.* Hubungi owner untuk mendaftarkan grup ini.",
+    genericError:
+      "☢ *Terjadi kesalahan.*\n\n> Perintah gagal dijalankan.\n> Silahkan coba lagi nanti.\n\n_Jika masalah berlanjut, hubungi owner_",
   },
 
   errorTemplate:
-  //⚠️ *VEA* hit an error while running `{prefix}{command}`.\n\n> Sorry {pushName}, please try again later.\n> If it keeps happening, contact the owner.
-    "",
+    //⚠️ *VEA* hit an error while running `{prefix}{command}`.\n\n> Sorry {pushName}, please try again later.\n> If it keeps happening, contact the owner.
+    "☢ *ᴇʀʀᴏʀ*\n\n> Terjadi kesalahan pada command `{prefix}{command}`\n> Silahkan coba lagi nanti, {pushName}\n\n_Jika masalah berlanjut, hubungi owner_",
 
   dev: {
     enabled: process.env.NODE_ENV === "development",

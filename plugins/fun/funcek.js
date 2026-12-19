@@ -1,6 +1,5 @@
 
 
-import PhoneNumber from 'awesome-phonenumber'
 import fetch from 'node-fetch'
 let handler = async (m, { conn, text, command }) => {
   let who = m.mentionedJid && m.mentionedJid[0] ? m.mentionedJid[0] : m.fromMe ? conn.user.jid : m.sender    
@@ -73,7 +72,6 @@ conn.sendMessage(m.chat, { text: 'Pertanyaan : *' + command + '*\nNama : ' + `@$
 };
 handler.tags = ['fun']
 handler.help = handler.command = ['goblokcek', 'jelekcek', 'gaycek', 'rate', 'lesbicek', 'gantengcek',
-'cantikcek',
 'begocek',
 'suhucek',
 'pintercek',
@@ -102,7 +100,6 @@ handler.help = handler.command = ['goblokcek', 'jelekcek', 'gaycek', 'rate', 'le
 'cekgay',                
 'ceklesbi',
 'cekganteng',
-'cekcantik',
 'cekbego',
 'ceksuhu',
 'cekpinter',

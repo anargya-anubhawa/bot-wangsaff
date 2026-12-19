@@ -2,7 +2,7 @@
 
 let handler = async (m, { text, command, usedPrefix }) => {
     if (!text) throw `Use example ${usedPrefix}${command} i'm alien?`
-    m.reply(`"${[
+    const jawaban = [
         'Mungkin suatu hari',
         'Tidak juga',
         'Tidak keduanya',
@@ -10,7 +10,8 @@ let handler = async (m, { text, command, usedPrefix }) => {
         'Ya',
         'Coba tanya lagi',
         'Tidak ada'
-    ].getRandom()}."`)
+    ]
+    m.reply(`"${jawaban[Math.floor(Math.random() * jawaban.length)]}."`)
 }
 handler.help = ['kerang', 'kerangajaib'].map(v => v + ' <teks>')
 handler.tags = ['fun']

@@ -43,7 +43,7 @@ function formatNumber(value) {
   return (Number(value) || 0).toLocaleString("id-ID");
 }
 
-function renderStats(rows, { limit, total, unique }) {
+function renderStats(rows, { limit, total, unique, prefix = "." }) {
   const shown = rows.length;
   const L = [];
   L.push(`📊 *STATISTIK COMMAND*`);
@@ -56,7 +56,7 @@ function renderStats(rows, { limit, total, unique }) {
   L.push(``);
   L.push(`╭─〔 🏆 *TOP COMMAND* 〕`);
   rows.forEach((entry, index) => {
-    L.push(`┃ ${String(index + 1).padStart(2)}. \`.${entry.name}\` — *${formatNumber(entry.count)}* kali`);
+    L.push(`┃ ${String(index + 1).padStart(2)}. \`${prefix}${entry.name}\` — *${formatNumber(entry.count)}* kali`);
   });
   L.push(`╰─⬣`);
   return L.join("\n");
@@ -92,7 +92,7 @@ async function handler(m, { sock, db, config }) {
   }
 
   const rows = db.getTopCommands(limit || 0);
-  let text = renderStats(rows, { limit, total, unique });
+  let text = renderStats(rows, { limit, total, unique, prefix });
 
   if (showAll) {
     text += `\n\n> Ringkasan saja: \`${prefix}stats\``;

@@ -219,7 +219,8 @@ async function handler(m, { sock }) {
     }
 
     const { createCanvas, loadImage, GlobalFonts } = await getCanvas();
-    const template = TEMPLATES[cmd];
+    const templateKey = cmd === "bratextra" ? "bratanime" : cmd;
+    const template = TEMPLATES[templateKey];
     if (!template) {
       throw new Error("Template tidak ditemukan");
     }
@@ -262,7 +263,7 @@ async function handler(m, { sock }) {
     ctx.fillStyle = "#000000";
     ctx.textBaseline = "middle";
 
-    if (cmd === "bratanime") {
+    if (templateKey === "bratanime") {
         let y = template.areaCY - totalHeight / 2 + fontSize * 0.85;
         ctx.textBaseline = "alphabetic";
         

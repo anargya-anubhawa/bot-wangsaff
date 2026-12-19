@@ -1,6 +1,6 @@
 
 
-import { getDatabase } from "../../src/lib/GX-database.js";
+import { getDatabase } from "../../src/lib/VEA-database.js";
 import config from "../../config.js";
 import path from "path";
 import fs from "fs";

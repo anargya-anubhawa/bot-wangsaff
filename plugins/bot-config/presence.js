@@ -41,7 +41,9 @@ const pluginConfig = {
     { name: "off", description: "Nonaktifkan simulasi presence" },
     { name: "delay", description: "Jeda dasar: delay <minMs> <maxMs>" },
   ],
-  helpOnEmpty: true,
+  /* bare `.presence` shows the current status (handler: `if (!sub) return handleStatus`)
+     — keep that instead of a usage card; help stays on `.presence status` / `.help presence`. */
+  helpOnEmpty: false,
   permission: "owner",
   cooldown: 3,
   isEnabled: true,

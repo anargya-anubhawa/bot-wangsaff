@@ -1,0 +1,920 @@
+[
+  {
+    "index": 0,
+    "deskripsi": "Air mineral merek",
+    "img": "https://logoquiz.b-cdn.net/food/questions/food_q1.png",
+    "jawaban": "Evian"
+  },
+  {
+    "index": 1,
+    "deskripsi": "Konglomerat manufaktur dan pengolahan makanan Amerika",
+    "img": "https://logoquiz.b-cdn.net/food/questions/food_q3.png",
+    "jawaban": "Kraft"
+  },
+  {
+    "index": 2,
+    "deskripsi": "Bumbu, Sop, dan Mie Merk Internasional",
+    "img": "https://logoquiz.b-cdn.net/food/questions/food_q4.png",
+    "jawaban": "Maggi"
+  },
+  {
+    "index": 3,
+    "deskripsi": "Sebuah rantai restoran cepat saji hamburger multinasional Amerika",
+    "img": "https://logoquiz.b-cdn.net/food/questions/food_q5.png",
+    "jawaban": "Burger King"
+  },
+  {
+    "index": 4,
+    "deskripsi": "Perusahaan Vermont yang memproduksi es krim, yogurt beku, dan sorbet",
+    "img": "https://logoquiz.b-cdn.net/food/questions/food_q6.png",
+    "jawaban": "Ben & Jerry's"
+  },
+  {
+    "index": 5,
+    "deskripsi": "Sebuah jaringan restoran fast casual Amerika",
+    "img": "https://logoquiz.b-cdn.net/food/questions/food_q7.png",
+    "jawaban": "Chipotle"
+  },
+  {
+    "index": 6,
+    "deskripsi": "Perusahaan kopi dan donat multinasional Amerika",
+    "img": "https://logoquiz.b-cdn.net/food/questions/food_q9.png",
+    "jawaban": "Dunkin' Donuts"
+  },
+  {
+    "index": 7,
+    "deskripsi": "Merek minuman ringan berkarbonasi rasa buah",
+    "img": "https://logoquiz.b-cdn.net/food/questions/food_q10.png",
+    "jawaban": "Fanta"
+  },
+  {
+    "index": 8,
+    "deskripsi": "Sebuah kue wafer berlapis cokelat",
+    "img": "https://logoquiz.b-cdn.net/food/questions/food_q11.png",
+    "jawaban": "KitKat"
+  },
+  {
+    "index": 9,
+    "deskripsi": "Sebuah jaringan restoran cepat saji yang berbasis di Amerika",
+    "img": "https://logoquiz.b-cdn.net/food/questions/food_q12.png",
+    "jawaban": "Taco Bell"
+  },
+  {
+    "index": 10,
+    "deskripsi": "Konglomerat makanan Amerika",
+    "img": "https://logoquiz.b-cdn.net/food/questions/food_q13.png",
+    "jawaban": "Quaker"
+  },
+  {
+    "index": 11,
+    "deskripsi": "Sebuah jaringan restoran cepat saji Amerika",
+    "img": "https://logoquiz.b-cdn.net/food/questions/food_q16.png",
+    "jawaban": "KFC"
+  },
+  {
+    "index": 12,
+    "deskripsi": "Sebuah merek Amerika untuk keripik kentang stackable",
+    "img": "https://logoquiz.b-cdn.net/food/questions/food_q17.png",
+    "jawaban": "Pringles"
+  },
+  {
+    "index": 13,
+    "deskripsi": "Minuman energi",
+    "img": "https://logoquiz.b-cdn.net/food/questions/food_q18.png",
+    "jawaban": "Red Bull"
+  },
+  {
+    "index": 14,
+    "deskripsi": "Sebuah merek cokelat batangan",
+    "img": "https://logoquiz.b-cdn.net/food/questions/food_q19.png",
+    "jawaban": "Snickers"
+  },
+  {
+    "index": 15,
+    "deskripsi": "Minuman ringan rasa lemon dan jeruk nipis yang tidak berwarna",
+    "img": "https://logoquiz.b-cdn.net/food/questions/food_q20.png",
+    "jawaban": "Sprite"
+  },
+  {
+    "index": 16,
+    "deskripsi": "Sebuah merek keripik tortilla rasa Amerika",
+    "img": "https://logoquiz.b-cdn.net/food/questions/food_q21.png",
+    "jawaban": "Doritos"
+  },
+  {
+    "index": 17,
+    "deskripsi": "Merek Varietas Keripik Kentang",
+    "img": "https://logoquiz.b-cdn.net/food/questions/food_q24.png",
+    "jawaban": "Lays"
+  },
+  {
+    "index": 18,
+    "deskripsi": "Minuman ringan berkarbonasi",
+    "img": "https://logoquiz.b-cdn.net/food/questions/food_q26.png",
+    "jawaban": "Coca Cola"
+  },
+  {
+    "index": 19,
+    "deskripsi": "Sebuah jaringan restoran pizza multinasional Amerika",
+    "img": "https://logoquiz.b-cdn.net/food/questions/food_q29.png",
+    "jawaban": "Domino Pizza"
+  },
+  {
+    "index": 20,
+    "deskripsi": "Bir lager pucat dengan alkohol 5%",
+    "img": "https://logoquiz.b-cdn.net/food/questions/food_q32.png",
+    "jawaban": "heineken"
+  },
+  {
+    "index": 21,
+    "deskripsi": "Minuman ringan berkarbonasi",
+    "img": "https://logoquiz.b-cdn.net/food/questions/food_q33.png",
+    "jawaban": "Pepsi"
+  },
+  {
+    "index": 22,
+    "deskripsi": "Sebuah perusahaan makanan cepat saji Amerika",
+    "img": "https://logoquiz.b-cdn.net/food/questions/food_q34.png",
+    "jawaban": "McDonald's"
+  },
+  {
+    "index": 23,
+    "deskripsi": "Rantai kedai kopi dan tempat pemanggangan kopi multinasional Amerika",
+    "img": "https://logoquiz.b-cdn.net/food/questions/food_q35.png",
+    "jawaban": "Starbucks"
+  },
+  {
+    "index": 24,
+    "deskripsi": "Minuman energi yang diperkenalkan oleh Hansen Natural Company",
+    "img": "https://logoquiz.b-cdn.net/food/questions/food_q37.png",
+    "jawaban": "Monster"
+  },
+  {
+    "index": 25,
+    "deskripsi": "Sebuah jaringan restoran Amerika dan waralaba internasional",
+    "img": "https://logoquiz.b-cdn.net/food/questions/food_q38.png",
+    "jawaban": "Pizza Hut"
+  },
+  {
+    "index": 26,
+    "deskripsi": "sistem operasi robot hijau milik google yang biasa digunakan pada Smartphone",
+    "img": "https://raw.githubusercontent.com/azinker/LogoQuiz/master/images/logos/android.png",
+    "jawaban": "Android"
+  },
+  {
+    "index": 27,
+    "deskripsi": "perangkat lunak yang dimilikinya adalah pdf reader, Photoshop, Lightroom dll.",
+    "img": "https://raw.githubusercontent.com/azinker/LogoQuiz/master/images/logos/adobe.png",
+    "jawaban": "Adobe"
+  },
+  {
+    "index": 28,
+    "deskripsi": "browser andalan Google",
+    "img": "https://raw.githubusercontent.com/azinker/LogoQuiz/master/images/logos/chrome.png",
+    "jawaban": "Chrome"
+  },
+  {
+    "index": 29,
+    "deskripsi": "perangkat lunak email dari google",
+    "img": "https://raw.githubusercontent.com/azinker/LogoQuiz/master/images/logos/gmail.png",
+    "jawaban": "Gmail"
+  },
+  {
+    "index": 30,
+    "deskripsi": "Situs media sosial pada tempatnya para pendongeng handal",
+    "img": "https://raw.githubusercontent.com/azinker/LogoQuiz/master/images/logos/twitter.png",
+    "jawaban": "Twitter"
+  },
+  {
+    "index": 31,
+    "deskripsi": "cafe/Perusahaan kopi paling terkenal di dunia",
+    "img": "https://raw.githubusercontent.com/azinker/LogoQuiz/master/images/logos/starbucks.png",
+    "jawaban": "Starbucks"
+  },
+  {
+    "index": 32,
+    "deskripsi": "Salah satu konsol game terbaik",
+    "img": "https://raw.githubusercontent.com/azinker/LogoQuiz/master/images/logos/xbox.png",
+    "jawaban": "Xbox"
+  },
+  {
+    "index": 33,
+    "deskripsi": "merk fashion mewah Prancis",
+    "img": "https://logoquiz.b-cdn.net/fashion/questions/fash_q1.png",
+    "jawaban": "Channel"
+  },
+  {
+    "index": 34,
+    "deskripsi": "Produsen pakaian Amerika, yang mengkhususkan diri dalam pakaian olahraga",
+    "img": "https://logoquiz.b-cdn.net/fashion/questions/fash_q7.png",
+    "jawaban": "Champion"
+  },
+  {
+    "index": 35,
+    "deskripsi": "Perusahaan rumah mode dan barang mewah Prancis",
+    "img": "https://logoquiz.b-cdn.net/fashion/questions/fash_q8.png",
+    "jawaban": "Louis Vuitton"
+  },
+  {
+    "index": 36,
+    "deskripsi": "Sebuah perusahaan pakaian Amerika",
+    "img": "https://logoquiz.b-cdn.net/fashion/questions/fash_q10.png",
+    "jawaban": "Levi's"
+  },
+  {
+    "index": 37,
+    "deskripsi": "Produsen jam tangan mewah yang berbasis di Jenewa, Swiss.",
+    "img": "https://logoquiz.b-cdn.net/fashion/questions/fash_q11.png",
+    "jawaban": "rolex"
+  },
+  {
+    "index": 38,
+    "deskripsi": "Sebuah perusahaan manufaktur pakaian jadi yang terkenal dengan merek terbesarnya",
+    "img": "https://logoquiz.b-cdn.net/fashion/questions/fash_q12.png",
+    "jawaban": "Dickies"
+  },
+  {
+    "index": 39,
+    "deskripsi": "Perusahaan yang memproduksi dan mendistribusikan pakaian luar, pakaian olahraga, dan alas kaki",
+    "img": "https://logoquiz.b-cdn.net/fashion/questions/fash_q14.png",
+    "jawaban": "Columbia"
+  },
+  {
+    "index": 40,
+    "deskripsi": "Produsen barang mewah Prancis",
+    "img": "https://logoquiz.b-cdn.net/fashion/questions/fash_q16.png",
+    "jawaban": "Hermes Paris"
+  },
+  {
+    "index": 41,
+    "deskripsi": "Sebuah toko skateboard dan merek pakaian yang berbasis di London",
+    "img": "https://logoquiz.b-cdn.net/fashion/questions/fash_q17.png",
+    "jawaban": "Palace"
+  },
+  {
+    "index": 42,
+    "deskripsi": "Merek pakaian olahraga Italia berkualitas tinggi",
+    "img": "https://logoquiz.b-cdn.net/fashion/questions/fash_q18.png",
+    "jawaban": "Kappa"
+  },
+  {
+    "index": 43,
+    "deskripsi": "Sebuah rumah mode mewah Inggris yang berkantor pusat di London",
+    "img": "https://logoquiz.b-cdn.net/fashion/questions/fash_q19.png",
+    "jawaban": "Burberry"
+  },
+  {
+    "index": 44,
+    "deskripsi": "Perusahaan multinasional Jerman",
+    "img": "https://logoquiz.b-cdn.net/fashion/questions/fash_q20.png",
+    "jawaban": "Puma"
+  },
+  {
+    "index": 45,
+    "deskripsi": "Perusahaan alas kaki dan pakaian Inggris-Amerika",
+    "img": "https://logoquiz.b-cdn.net/fashion/questions/fash_q21.png",
+    "jawaban": "Reebok"
+  },
+  {
+    "index": 46,
+    "deskripsi": "Sebuah perusahaan pakaian ritel Italia, berlokasi di Breganze",
+    "img": "https://logoquiz.b-cdn.net/fashion/questions/fash_q25.png",
+    "jawaban": "Diesel"
+  },
+  {
+    "index": 47,
+    "deskripsi": "Produsen pakaian olahraga yang mendesain sepatu dan pakaian",
+    "img": "https://logoquiz.b-cdn.net/fashion/questions/fash_q26.png",
+    "jawaban": "Fila"
+  },
+  {
+    "index": 48,
+    "deskripsi": "Perusahaan mode dan nama dagang mewah Italia",
+    "img": "https://logoquiz.b-cdn.net/fashion/questions/fash_q27.png",
+    "jawaban": "Versace"
+  },
+  {
+    "index": 49,
+    "deskripsi": "Sebuah merek ritel remaja dan dewasa muda global",
+    "img": "https://logoquiz.b-cdn.net/fashion/questions/fash_q29.png",
+    "jawaban": "Hollister"
+  },
+  {
+    "index": 50,
+    "deskripsi": "Sebuah perusahaan multinasional Amerika yang bergerak di bidang desain, pengembangan, manufaktur",
+    "img": "https://logoquiz.b-cdn.net/fashion/questions/fash_q33.png",
+    "jawaban": "Nike"
+  },
+  {
+    "index": 51,
+    "deskripsi": "Perusahaan induk fashion multinasional",
+    "img": "https://logoquiz.b-cdn.net/fashion/questions/fash_q36.png",
+    "jawaban": "Calvin Klein"
+  },
+  {
+    "index": 52,
+    "deskripsi": "Sebuah perusahaan peralatan olahraga Amerika yang memproduksi alas kaki, pakaian olahraga dan pakaian kasual",
+    "img": "https://logoquiz.b-cdn.net/fashion/questions/fash_q38.png",
+    "jawaban": "Fred Perry"
+  },
+  {
+    "index": 53,
+    "deskripsi": "Perusahaan teknologi multinasional Amerika",
+    "img": "https://logoquiz.b-cdn.net/technology/questions/tech_q1.png",
+    "jawaban": "Apple"
+  },
+  {
+    "index": 54,
+    "deskripsi": "Keluarga teknologi kompresi audio",
+    "img": "https://logoquiz.b-cdn.net/technology/questions/tech_q2.png",
+    "jawaban": "Dolby"
+  },
+  {
+    "index": 55,
+    "deskripsi": "Sebuah perusahaan konglomerat multinasional Belanda",
+    "img": "https://logoquiz.b-cdn.net/technology/questions/tech_q3.png",
+    "jawaban": "Philips"
+  },
+  {
+    "index": 56,
+    "deskripsi": "Sebuah perusahaan teknologi multinasional Cina yang mengkhususkan diri dalam e-commerce,",
+    "img": "https://logoquiz.b-cdn.net/technology/questions/tech_q4.png",
+    "jawaban": "Alibaba"
+  },
+  {
+    "index": 57,
+    "deskripsi": "Konglomerat teknologi multinasional Amerika",
+    "img": "https://logoquiz.b-cdn.net/technology/questions/tech_q6.png",
+    "jawaban": "Cisco"
+  },
+  {
+    "index": 58,
+    "deskripsi": "Sebuah perusahaan multinasional Amerika dan perusahaan teknologi",
+    "img": "https://logoquiz.b-cdn.net/technology/questions/tech_q7.png",
+    "jawaban": "Intel"
+  },
+  {
+    "index": 59,
+    "deskripsi": "Perusahaan perangkat lunak komputer multinasional Amerika.",
+    "img": "https://logoquiz.b-cdn.net/technology/questions/tech_q8.png",
+    "jawaban": "Adobe"
+  },
+  {
+    "index": 60,
+    "deskripsi": "Perangkat seluler merek Prancis/Cina",
+    "img": "https://logoquiz.b-cdn.net/technology/questions/tech_q9.png",
+    "jawaban": "Alcatel"
+  },
+  {
+    "index": 61,
+    "deskripsi": "Sebuah perusahaan teknologi multinasional Amerika",
+    "img": "https://logoquiz.b-cdn.net/technology/questions/tech_q10.png",
+    "jawaban": "Amazon"
+  },
+  {
+    "index": 62,
+    "deskripsi": "Sebuah perusahaan semikonduktor multinasional Amerika",
+    "img": "https://logoquiz.b-cdn.net/technology/questions/tech_q11.png",
+    "jawaban": "AMD"
+  },
+  {
+    "index": 63,
+    "deskripsi": "Perusahaan perangkat keras dan elektronik komputer dan telepon multinasional Taiwan",
+    "img": "https://logoquiz.b-cdn.net/technology/questions/tech_q12.png",
+    "jawaban": "ASUS"
+  },
+  {
+    "index": 64,
+    "deskripsi": "Sebuah perusahaan teknologi komputer multinasional Amerika",
+    "img": "https://logoquiz.b-cdn.net/technology/questions/tech_q14.png",
+    "jawaban": "Dell"
+  },
+  {
+    "index": 65,
+    "deskripsi": "Perusahaan elektronik dan kebugaran konsumen Amerika",
+    "img": "https://logoquiz.b-cdn.net/technology/questions/tech_q15.png",
+    "jawaban": "Fitbit"
+  },
+  {
+    "index": 66,
+    "deskripsi": "Perusahaan peralatan dan jasa teknologi informasi dan komunikasi multinasional Jepang",
+    "img": "https://logoquiz.b-cdn.net/technology/questions/tech_q16.png",
+    "jawaban": "Fujitsu"
+  },
+  {
+    "index": 67,
+    "deskripsi": "Sebuah pasar online untuk penginapan, terutama homestay untuk persewaan liburan, dan kegiatan pariwisata.",
+    "img": "https://logoquiz.b-cdn.net/technology/questions/tech_q17.png",
+    "jawaban": "Airbnb"
+  },
+  {
+    "index": 68,
+    "deskripsi": "Sebuah perusahaan teknologi multinasional Cina",
+    "img": "https://logoquiz.b-cdn.net/technology/questions/tech_q18.png",
+    "jawaban": "Huawei"
+  },
+  {
+    "index": 69,
+    "deskripsi": "Subsindexiaries komunikasi seluler dari perusahaan telekomunikasi Jerman",
+    "img": "https://logoquiz.b-cdn.net/technology/questions/tech_q19.png",
+    "jawaban": "T-Mobile"
+  },
+  {
+    "index": 70,
+    "deskripsi": "Perusahaan konglomerat multinasional Korea Selatan",
+    "img": "https://logoquiz.b-cdn.net/technology/questions/tech_q20.png",
+    "jawaban": "LG"
+  },
+  {
+    "index": 71,
+    "deskripsi": "Sebuah perusahaan teknologi multinasional Amerika",
+    "img": "https://logoquiz.b-cdn.net/technology/questions/tech_q21.png",
+    "jawaban": "Microsoft"
+  },
+  {
+    "index": 72,
+    "deskripsi": "Sebuah perusahaan telekomunikasi multinasional Amerika",
+    "img": "https://logoquiz.b-cdn.net/technology/questions/tech_q22.png",
+    "jawaban": "Motorola"
+  },
+  {
+    "index": 73,
+    "deskripsi": "Sebuah perusahaan teknologi multinasional Amerika",
+    "img": "https://logoquiz.b-cdn.net/technology/questions/tech_q23.png",
+    "jawaban": "Nvidia"
+  },
+  {
+    "index": 74,
+    "deskripsi": "Produsen elektronik konsumen Cina, perusahaan Amerika yang mengoperasikan pembayaran online",
+    "img": "https://logoquiz.b-cdn.net/technology/questions/tech_q24.png",
+    "jawaban": "Oneplus"
+  },
+  {
+    "index": 75,
+    "deskripsi": "Sebuah perusahaan Amerika yang mengoperasikan sistem pembayaran online",
+    "img": "https://logoquiz.b-cdn.net/technology/questions/tech_q25.png",
+    "jawaban": "Paypal"
+  },
+  {
+    "index": 76,
+    "deskripsi": "Konglomerat multinasional Korea Selatan",
+    "img": "https://logoquiz.b-cdn.net/technology/questions/tech_q27.png",
+    "jawaban": "Samsung"
+  },
+  {
+    "index": 77,
+    "deskripsi": "Sebuah perusahaan penyimpanan data Amerika",
+    "img": "https://logoquiz.b-cdn.net/technology/questions/tech_q28.png",
+    "jawaban": "Seagate"
+  },
+  {
+    "index": 78,
+    "deskripsi": "Perusahaan jaringan dan telekomunikasi multinasional Swedia",
+    "img": "https://logoquiz.b-cdn.net/technology/questions/tech_q29.png",
+    "jawaban": "Ericsson"
+  },
+  {
+    "index": 79,
+    "deskripsi": "Produsen produk audio konsumen Amerika",
+    "img": "https://logoquiz.b-cdn.net/technology/questions/tech_q30.png",
+    "jawaban": "Beats"
+  },
+  {
+    "index": 80,
+    "deskripsi": "elektronik multinasional Cina",
+    "img": "https://logoquiz.b-cdn.net/technology/questions/tech_q31.png",
+    "jawaban": "Xiaomi"
+  },
+  {
+    "index": 81,
+    "deskripsi": "Sebuah perusahaan teknologi Amerika",
+    "img": "https://logoquiz.b-cdn.net/technology/questions/tech_q32.png",
+    "jawaban": "Uber"
+  },
+  {
+    "index": 82,
+    "deskripsi": "Platform video online milik Google.",
+    "img": "https://logoquiz.b-cdn.net/technology/questions/tech_q33.png",
+    "jawaban": "Youtube"
+  },
+  {
+    "index": 83,
+    "deskripsi": "Layanan microblogging dan jejaring sosial Amerika",
+    "img": "https://logoquiz.b-cdn.net/technology/questions/tech_q34.png",
+    "jawaban": "Twitter"
+  },
+  {
+    "index": 84,
+    "deskripsi": "Merek smartphone, tablet, dan layanan",
+    "img": "https://logoquiz.b-cdn.net/technology/questions/tech_q35.png",
+    "jawaban": "Blackberry"
+  },
+  {
+    "index": 85,
+    "deskripsi": "Layanan file hosting yang dioperasikan oleh perusahaan Amerika",
+    "img": "https://logoquiz.b-cdn.net/technology/questions/tech_q36.png",
+    "jawaban": "Dropbox"
+  },
+  {
+    "index": 86,
+    "deskripsi": "Layanan media sosial dan jejaring sosial online Amerika",
+    "img": "https://logoquiz.b-cdn.net/technology/questions/tech_q37.png",
+    "jawaban": "Facebook"
+  },
+  {
+    "index": 87,
+    "deskripsi": "Sebuah perusahaan teknologi multinasional Amerika",
+    "img": "https://logoquiz.b-cdn.net/technology/questions/tech_q38.png",
+    "jawaban": "Google"
+  },
+  {
+    "index": 88,
+    "deskripsi": "Aplikasi perpesanan multimedia Amerika",
+    "img": "https://logoquiz.b-cdn.net/technology/questions/tech_q39.png",
+    "jawaban": "Snapchat"
+  },
+  {
+    "index": 89,
+    "deskripsi": "Platform konten dan perusahaan produksi Amerika Serikat",
+    "img": "https://logoquiz.b-cdn.net/entertaiment/questions/ente_q1.png",
+    "jawaban": "Netflix"
+  },
+  {
+    "index": 90,
+    "deskripsi": "Perusahaan elektronik konsumen dan video game multinasional Jepang",
+    "img": "https://logoquiz.b-cdn.net/entertaiment/questions/ente_q2.png",
+    "jawaban": "Nintendo"
+  },
+  {
+    "index": 91,
+    "deskripsi": "Sebuah studio film dan taman hiburan di area San Fernando Valley di Los Angeles County, California.",
+    "img": "https://logoquiz.b-cdn.net/entertaiment/questions/ente_q3.png",
+    "jawaban": "Universal Studios"
+  },
+  {
+    "index": 92,
+    "deskripsi": "Sebuah waralaba media yang dibuat oleh Robert Kirkman",
+    "img": "https://logoquiz.b-cdn.net/entertaiment/questions/ente_q4.png",
+    "jawaban": "The Walking Dead"
+  },
+  {
+    "index": 93,
+    "deskripsi": "Penerbit game video Prancis yang berbasis di Paris",
+    "img": "https://logoquiz.b-cdn.net/entertaiment/questions/ente_q5.png",
+    "jawaban": "Gameloft"
+  },
+  {
+    "index": 94,
+    "deskripsi": "Serial televisi drama fantasi Amerika",
+    "img": "https://logoquiz.b-cdn.net/entertaiment/questions/ente_q6.png",
+    "jawaban": "Game of Thrones"
+  },
+  {
+    "index": 95,
+    "deskripsi": "Sebuah jaringan televisi berbayar multinasional Amerika dan saluran utama",
+    "img": "https://logoquiz.b-cdn.net/entertaiment/questions/ente_q7.png",
+    "jawaban": "Discovery"
+  },
+  {
+    "index": 96,
+    "deskripsi": "Sebuah permainan papan yang saat ini diterbitkan oleh Hasbro",
+    "img": "https://logoquiz.b-cdn.net/entertaiment/questions/ente_q8.png",
+    "jawaban": "Monopoly"
+  },
+  {
+    "index": 97,
+    "deskripsi": "Konglomerat hiburan, permainan video, dan perjudian Jepang",
+    "img": "https://logoquiz.b-cdn.net/entertaiment/questions/ente_q9.png",
+    "jawaban": "Konami"
+  },
+  {
+    "index": 98,
+    "deskripsi": "Pengembang dan penerbit game video multinasional Jepang",
+    "img": "https://logoquiz.b-cdn.net/entertaiment/questions/ente_q11.png",
+    "jawaban": "Bandai Namco"
+  },
+  {
+    "index": 99,
+    "deskripsi": "Konglomerat media massa dan hiburan multinasional Amerika yang terdiversifikasi",
+    "img": "https://logoquiz.b-cdn.net/entertaiment/questions/ente_q13.png",
+    "jawaban": "Warner Bros"
+  },
+  {
+    "index": 100,
+    "deskripsi": "Penerbit game video Amerika yang berbasis di New York City",
+    "img": "https://logoquiz.b-cdn.net/entertaiment/questions/ente_q14.png",
+    "jawaban": "Rockstar Games"
+  },
+  {
+    "index": 101,
+    "deskripsi": "Sebuah waralaba media yang berpusat pada serangkaian film aksi",
+    "img": "https://logoquiz.b-cdn.net/entertaiment/questions/ente_q15.png",
+    "jawaban": "Fast & Furious"
+  },
+  {
+    "index": 102,
+    "deskripsi": "Penerbit game video Amerika yang berbasis di Santa Monica, California",
+    "img": "https://logoquiz.b-cdn.net/entertaiment/questions/ente_q17.png",
+    "jawaban": "Activision"
+  },
+  {
+    "index": 103,
+    "deskripsi": "Seorang pengusaha Amerika, animator, penulis, pengisi suara, dan produser film",
+    "img": "https://logoquiz.b-cdn.net/entertaiment/questions/ente_q19.png",
+    "jawaban": "WaltDisney"
+  },
+  {
+    "index": 104,
+    "deskripsi": "Layanan video langganan Amerika atas permintaan streaming",
+    "img": "https://logoquiz.b-cdn.net/entertaiment/questions/ente_q21.png",
+    "jawaban": "HBO Max"
+  },
+  {
+    "index": 105,
+    "deskripsi": "Film petualangan fiksi ilmiah Amerika Serikat tahun 2015",
+    "img": "https://logoquiz.b-cdn.net/entertaiment/questions/ente_q23.png",
+    "jawaban": "Jurassic World"
+  },
+  {
+    "index": 106,
+    "deskripsi": "Apakah studio film Amerika",
+    "img": "https://logoquiz.b-cdn.net/entertaiment/questions/ente_q24.png",
+    "jawaban": "Century Fox"
+  },
+  {
+    "index": 107,
+    "deskripsi": "Perusahaan hiburan Amerika",
+    "img": "https://logoquiz.b-cdn.net/entertaiment/questions/ente_q26.png",
+    "jawaban": "Marvel"
+  },
+  {
+    "index": 108,
+    "deskripsi": "Merek dari beberapa saluran televisi",
+    "img": "https://logoquiz.b-cdn.net/entertaiment/questions/ente_q28.png",
+    "jawaban": "Paramount"
+  },
+  {
+    "index": 109,
+    "deskripsi": "Pengembang dan penerbit game video multinasional Jepang yang berkantor pusat di Shinagawa",
+    "img": "https://logoquiz.b-cdn.net/entertaiment/questions/ente_q29.png",
+    "jawaban": "Sega"
+  },
+  {
+    "index": 110,
+    "deskripsi": "Sebuah waralaba media opera ruang angkasa epik Amerika",
+    "img": "https://logoquiz.b-cdn.net/entertaiment/questions/ente_q30.png",
+    "jawaban": "Star Wars"
+  },
+  {
+    "index": 111,
+    "deskripsi": "Perusahaan induk konglomerat teknologi multinasional Cina",
+    "img": "https://logoquiz.b-cdn.net/entertaiment/questions/ente_q31.png",
+    "jawaban": "Tencent Games"
+  },
+  {
+    "index": 112,
+    "deskripsi": "Film fiksi ilmiah 1984",
+    "img": "https://logoquiz.b-cdn.net/entertaiment/questions/ente_q32.png",
+    "jawaban": "Terminator"
+  },
+  {
+    "index": 113,
+    "deskripsi": "Layanan jejaring sosial berbagi video",
+    "img": "https://logoquiz.b-cdn.net/entertaiment/questions/ente_q33.png",
+    "jawaban": "Tik Tok"
+  },
+  {
+    "index": 114,
+    "deskripsi": "Film epik romansa dan bencana Amerika 1997",
+    "img": "https://logoquiz.b-cdn.net/entertaiment/questions/ente_q34.png",
+    "jawaban": "Titanic"
+  },
+  {
+    "index": 115,
+    "deskripsi": "Platform distribusi audio online dan situs web berbagi musik",
+    "img": "https://logoquiz.b-cdn.net/entertaiment/questions/ente_q35.png",
+    "jawaban": "Soundcloud"
+  },
+  {
+    "index": 116,
+    "deskripsi": "Perusahaan video game Prancis",
+    "img": "https://logoquiz.b-cdn.net/entertaiment/questions/ente_q36.png",
+    "jawaban": "Ubisoft"
+  },
+  {
+    "index": 117,
+    "deskripsi": "Sederetan mainan konstruksi plastik",
+    "img": "https://logoquiz.b-cdn.net/entertaiment/questions/ente_q37.png",
+    "jawaban": "Lego"
+  },
+  {
+    "index": 118,
+    "deskripsi": "Sebuah VoIP, pesan singkat dan platform distribusi digital",
+    "img": "https://logoquiz.b-cdn.net/entertaiment/questions/ente_q38.png",
+    "jawaban": "Discord"
+  },
+  {
+    "index": 119,
+    "deskripsi": "Penyedia layanan streaming audio dan media Swedia",
+    "img": "https://logoquiz.b-cdn.net/entertaiment/questions/ente_q39.png",
+    "jawaban": "Spotify"
+  },
+  {
+    "index": 120,
+    "deskripsi": "Sebuah divisi dari produsen mobil Amerika",
+    "img": "https://logoquiz.b-cdn.net/Automotive/questions/auto_q2.png",
+    "jawaban": "Cadillac"
+  },
+  {
+    "index": 121,
+    "deskripsi": "Sebuah divisi mobil Amerika",
+    "img": "https://logoquiz.b-cdn.net/Automotive/questions/auto_q3.png",
+    "jawaban": "Chevrolet"
+  },
+  {
+    "index": 122,
+    "deskripsi": "Marque otomotif Inggris didirikan pada tahun 1969",
+    "img": "https://logoquiz.b-cdn.net/Automotive/questions/auto_q4.png",
+    "jawaban": "Mini Cooper"
+  },
+  {
+    "index": 123,
+    "deskripsi": "Produsen mobil Jerman yang mengkhususkan diri pada mobil sport, SUV, dan sedan performa tinggi",
+    "img": "https://logoquiz.b-cdn.net/Automotive/questions/auto_q5.png",
+    "jawaban": "Porsche"
+  },
+  {
+    "index": 124,
+    "deskripsi": "Produsen mobil Prancis.",
+    "img": "https://logoquiz.b-cdn.net/Automotive/questions/auto_q6.png",
+    "jawaban": "Citroen"
+  },
+  {
+    "index": 125,
+    "deskripsi": "Apakah divisi kendaraan mewah dari produsen mobil Jepang Nissan",
+    "img": "https://logoquiz.b-cdn.net/Automotive/questions/auto_q8.png",
+    "jawaban": "infiniti"
+  },
+  {
+    "index": 126,
+    "deskripsi": "Merupakan merek kendaraan mewah Land Rover",
+    "img": "https://logoquiz.b-cdn.net/Automotive/questions/auto_q9.png",
+    "jawaban": "Jaguar"
+  },
+  {
+    "index": 127,
+    "deskripsi": "Pabrik kendaraan bermotor Jerman yang didirikan pada tahun 1937",
+    "img": "https://logoquiz.b-cdn.net/Automotive/questions/auto_q10.png",
+    "jawaban": "VolksWagen"
+  },
+  {
+    "index": 128,
+    "deskripsi": "Pembuat mobil multinasional Jepang",
+    "img": "https://logoquiz.b-cdn.net/Automotive/questions/auto_q11.png",
+    "jawaban": "Lexus"
+  },
+  {
+    "index": 129,
+    "deskripsi": "Produsen mobil Prancis.",
+    "img": "https://logoquiz.b-cdn.net/Automotive/questions/auto_q12.png",
+    "jawaban": "Peugeot"
+  },
+  {
+    "index": 130,
+    "deskripsi": "Sekelompok perusahaan multinasional Jepang yang otonom di berbagai industri.",
+    "img": "https://logoquiz.b-cdn.net/Automotive/questions/auto_q13.png",
+    "jawaban": "Mitsubishi"
+  },
+  {
+    "index": 131,
+    "deskripsi": "Sebuah perusahaan multinasional Jepang yang berkantor pusat di Minami-ku, Hamamatsu",
+    "img": "https://logoquiz.b-cdn.net/Automotive/questions/auto_q14.png",
+    "jawaban": "Suzuki"
+  },
+  {
+    "index": 132,
+    "deskripsi": "Produsen independen Inggris untuk mobil sport mewah dan grand tourer",
+    "img": "https://logoquiz.b-cdn.net/Automotive/questions/auto_q15.png",
+    "jawaban": "Aston Martin"
+  },
+  {
+    "index": 133,
+    "deskripsi": "Produsen dan pemasar mobil mewah dan SUV Inggris",
+    "img": "https://logoquiz.b-cdn.net/Automotive/questions/auto_q16.png",
+    "jawaban": "Bentley"
+  },
+  {
+    "index": 134,
+    "deskripsi": "Produsen mobil Prancis dengan performa tinggi,",
+    "img": "https://logoquiz.b-cdn.net/Automotive/questions/auto_q17.png",
+    "jawaban": "Bugatti"
+  },
+  {
+    "index": 135,
+    "deskripsi": "Produsen mobil Jerman",
+    "img": "https://logoquiz.b-cdn.net/Automotive/questions/auto_q18.png",
+    "jawaban": "Audi"
+  },
+  {
+    "index": 136,
+    "deskripsi": "Sebuah merek mobil Amerika dan sebuah divisi dari Stellantis",
+    "img": "https://logoquiz.b-cdn.net/Automotive/questions/auto_q20.png",
+    "jawaban": "Dodge"
+  },
+  {
+    "index": 137,
+    "deskripsi": "Produsen mobil sport mewah Italia yang berbasis di Maranello, Italia.",
+    "img": "https://logoquiz.b-cdn.net/Automotive/questions/auto_q21.png",
+    "jawaban": "Ferrari"
+  },
+  {
+    "index": 138,
+    "deskripsi": "Produsen mobil Italia",
+    "img": "https://logoquiz.b-cdn.net/Automotive/questions/auto_q22.png",
+    "jawaban": "Fiat"
+  },
+  {
+    "index": 139,
+    "deskripsi": "Pembuat mobil multinasional Amerika",
+    "img": "https://logoquiz.b-cdn.net/Automotive/questions/auto_q23.png",
+    "jawaban": "Ford"
+  },
+  {
+    "index": 140,
+    "deskripsi": "Produsen konglomerat publik multinasional Jepang untuk mobil, sepeda motor, dan peralatan listrik",
+    "img": "https://logoquiz.b-cdn.net/Automotive/questions/auto_q24.png",
+    "jawaban": "Honda"
+  },
+  {
+    "index": 141,
+    "deskripsi": "Produsen otomotif multinasional Korea Selatan",
+    "img": "https://logoquiz.b-cdn.net/Automotive/questions/auto_q25.png",
+    "jawaban": "Hyundai"
+  },
+  {
+    "index": 142,
+    "deskripsi": "Produsen mobil sport performa tinggi Swedia",
+    "img": "https://logoquiz.b-cdn.net/Automotive/questions/auto_q26.png",
+    "jawaban": "Koenigsegg"
+  },
+  {
+    "index": 143,
+    "deskripsi": "Pembuat mobil multinasional Jepang",
+    "img": "https://logoquiz.b-cdn.net/Automotive/questions/auto_q30.png",
+    "jawaban": "Mazda"
+  },
+  {
+    "index": 144,
+    "deskripsi": "Produsen mobil multinasional Jepang",
+    "img": "https://logoquiz.b-cdn.net/Automotive/questions/auto_q31.png",
+    "jawaban": "Nissan"
+  },
+  {
+    "index": 145,
+    "deskripsi": "Produsen mobil Jerman",
+    "img": "https://logoquiz.b-cdn.net/Automotive/questions/auto_q32.png",
+    "jawaban": "Opel"
+  },
+  {
+    "index": 146,
+    "deskripsi": "Produsen mobil multinasional Prancis yang didirikan pada tahun 1899.",
+    "img": "https://logoquiz.b-cdn.net/Automotive/questions/auto_q33.png",
+    "jawaban": "Renault"
+  },
+  {
+    "index": 147,
+    "deskripsi": "Produsen mobil Spanyol",
+    "img": "https://logoquiz.b-cdn.net/Automotive/questions/auto_q35.png",
+    "jawaban": "Seat"
+  },
+  {
+    "index": 148,
+    "deskripsi": "Apakah divisi manufaktur mobil dari konglomerat transportasi Jepang",
+    "img": "https://logoquiz.b-cdn.net/Automotive/questions/auto_q37.png",
+    "jawaban": "Subaru"
+  },
+  {
+    "index": 149,
+    "deskripsi": "Perusahaan Motor Amerika Serikat",
+    "img": "https://raw.githubusercontent.com/yesh0907/Logoquiz-3.0/master/public/img/q_harley_davidson.png",
+    "jawaban": "Harley Davidson"
+  },
+  {
+    "index": 150,
+    "deskripsi": "Merek Minuman Kopi dari Swiss",
+    "img": "https://raw.githubusercontent.com/yesh0907/Logoquiz-3.0/master/public/img/q_nescafe.png",
+    "jawaban": "Nescafe"
+  },
+  {
+    "index": 151,
+    "deskripsi": "Perusahaan manufaktur multinasional Swedia",
+    "img": "https://logoquiz.b-cdn.net/Automotive/questions/auto_q38.png",
+    "jawaban": "Volvo"
+  },
+  {
+    "index": 152,
+    "deskripsi": "Sebuah perusahaan multinasional Jerman yang memproduksi kendaraan mewah dan sepeda motor.",
+    "img": "https://logoquiz.b-cdn.net/Automotive/questions/auto_q39.png",
+    "jawaban": "BMW"
+  }
+]

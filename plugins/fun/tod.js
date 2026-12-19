@@ -1,7 +1,7 @@
 
 
-import { getDatabase } from "../../src/lib/GX-database.js";
-import te from "../../src/lib/GX-error.js";
+import { getDatabase } from "../../src/lib/VEA-database.js";
+import te from "../../src/lib/VEA-error.js";
 
 const pluginConfig = {
   name: ["tod", "spin", "putarbotol"],

@@ -97,6 +97,7 @@ async function sendCategoryFlow(namespace, m, ctx, category, page = 0, icons = f
     footer: "Ketuk untuk melihat detail",
     buttons,
     quoted: m.raw,
+    prompt: m,
     fallbackLabel: "help",
   });
 }
@@ -125,6 +126,7 @@ async function sendOverviewFlow(m, ctx, prefix, icons = false) {
     footer: "Ketuk untuk membuka kategori",
     buttons,
     quoted: m.raw,
+    prompt: m,
     fallbackLabel: "help",
   });
 }
@@ -154,6 +156,7 @@ async function sendOverviewPage(m, ctx, prefix, page, icons = false) {
     footer: "Ketuk untuk membuka kategori",
     buttons,
     quoted: m.raw,
+    prompt: m,
     fallbackLabel: "help",
   });
 }

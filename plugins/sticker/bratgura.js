@@ -8,8 +8,8 @@ const pluginConfig = {
     alias: ['bratanimegura', 'bratganime'],
     category: 'sticker',
     description: 'Membuat sticker anime chibi dengan teks brat style',
-    usage: '.bratanime4 <text>',
-    example: '.bratanime4 Besok cenin',
+    usage: '.bratgura <text>',
+    example: '.bratgura Besok cenin',
     cooldown: 10,
     energi: 1,
     isEnabled: true
@@ -50,7 +50,7 @@ function getWrappedLines(ctx, text, maxWidth) {
 async function handler(m, { sock }) {
     const text = m.args.join(' ')
     if (!text) {
-        return m.reply(`🎀 *ʙʀᴀᴛᴀɴɪᴍᴇ4 sᴛɪᴄᴋᴇʀ*\n\n> Masukkan teks\n\n\`Contoh: ${m.prefix}bratanime4 Besok cenin\``)
+        return m.reply(`🎀 *ʙʀᴀᴛɢᴜʀᴀ sᴛɪᴄᴋᴇʀ*\n\n> Masukkan teks\n\n\`Contoh: ${m.prefix}bratgura Besok cenin\``)
     }
 
     m.react('🕕')
@@ -139,7 +139,7 @@ async function handler(m, { sock }) {
     } catch (err) {
         console.error('Bratanime4 error:', err)
         m.react('❌')
-        m.reply('❌ Gagal membuat sticker bratanime4, coba lagi nanti.\n> ' + err.message)
+        m.reply('❌ Gagal membuat sticker bratgura, coba lagi nanti.\n> ' + err.message)
     }
 }
 

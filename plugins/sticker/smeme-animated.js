@@ -49,15 +49,16 @@ async function handler(m, { sock }) {
 
     const imageUrl = await uploadImage(buffer);
     
-    const apiUrl = `https://api.neoxr.eu/api/memegenvid?image=${encodeURIComponent(imageUrl)}&top=${encodeURIComponent(top)}&bottom=${encodeURIComponent(bottom)}&apikey=${config.APIkey.neoxr}`;
-    
+    const apiKey = config.APIkey?.neoxr || "";
+    const apiUrl = `https://api.neoxr.eu/api/memegenvid?image=${encodeURIComponent(imageUrl)}&top=${encodeURIComponent(top)}&bottom=${encodeURIComponent(bottom)}${apiKey ? `&apikey=${apiKey}` : ""}`;
+
     const response = await axios.get(apiUrl);
-    if (!response.data.status || !response.data.data?.url) {
+    if (!response.data?.status || !response.data?.data?.url) {
       return m.reply('❌ Gagal membuat meme, kemungkinan API sedang gangguan.');
     }
 
     const stickerUrl = response.data.data.url;
-    const stickerBuffer = await axios.get(stickerUrl, { responseType: 'arraybuffer' }).then(res => res.data);
+    const stickerBuffer = Buffer.from(await axios.get(stickerUrl, { responseType: 'arraybuffer' }).then(res => res.data));
 
     await sock.sendImageAsSticker(m.chat, stickerBuffer, m, {
         packname: config.sticker.packname,
