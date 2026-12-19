@@ -60,7 +60,7 @@ export const CATEGORIES = {
   security: { emoji: "🛡️", label: "Security", order: 350, ownerOnly: true },
   filter: { emoji: "🧹", label: "Filter", order: 360, ownerOnly: true },
   schedule: { emoji: "⏰", label: "Schedule", order: 370, ownerOnly: true },
-  GXPLOIT: { emoji: "🌂", label: "GXPLOIT", order: 380, ownerOnly: true },
+  gxploit: { emoji: "🌂", label: "GXPLOIT", order: 380, ownerOnly: true },
 
   // Legacy aliases kept so older plugins keep a nice icon.
   fun: { emoji: "🎮", label: "Fun", order: 131 },

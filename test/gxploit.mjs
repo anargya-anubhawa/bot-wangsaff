@@ -101,7 +101,7 @@ await test("bugmenu sends native flow menu", async () => {
   const flow = inner?.interactiveMessage?.nativeFlowMessage;
   assert.ok(flow, "missing nativeFlowMessage");
   const blob = JSON.stringify(flow.buttons || []);
-  assert.ok(blob.includes("GXPLOIT:cat:sendbug"), "menu must carry GXPLOIT rows");
+  assert.ok(blob.toLowerCase().includes("gxploit:cat:sendbug"), "menu must carry GXPLOIT rows");
 });
 
 /* 2. flow action → category submenu */
@@ -114,7 +114,7 @@ await test("flow action GXPLOIT:cat:sendbug → submenu with bug modes", async (
   const json = JSON.stringify(
     relayed.relayed?.viewOnceMessage?.message?.interactiveMessage?.nativeFlowMessage?.buttons || [],
   );
-  assert.ok(json.includes("GXPLOIT:pick:sendbug:bug5"), "submenu must list bug modes");
+  assert.ok(json.toLowerCase().includes("gxploit:pick:sendbug:bug5"), "submenu must list bug modes");
 });
 
 /* 3. flow action → pick mode → asks for input, then consumer runs */

@@ -12,7 +12,7 @@ const engine = require("../../lib/GXPLOIT/engine.cjs");
 const pluginConfig = {
   name: "spamgmail",
   alias: ["mailspam"],
-  category: "GXPLOIT",
+  category: "gxploit",
   description: "Spam email via daftar akun gmail.json",
   usage: ".spamgmail <email> <subject> <message>",
   examples: [".spamgmail target@mail.com Halo Pesan tes"],

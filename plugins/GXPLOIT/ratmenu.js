@@ -1,5 +1,5 @@
 /**
- * VEA — /ratmenu  (alias: /rat, /GXPLOIT-rat)
+ * VEA — /ratmenu  (alias: /rat)
  *
  * Kontrol modul RAT (halaman phishing + capture):
  *   .ratmenu status   → status RAT (session, URL tunnel, capture count)
@@ -18,7 +18,7 @@ const rat = require("../../lib/GXPLOIT/rat/rat.cjs");
 const pluginConfig = {
   name: "ratmenu",
   alias: ["rat"],
-  category: "GXPLOIT",
+  category: "gxploit",
   description: "Kontrol modul RAT (status / start / clear capture)",
   usage: ".ratmenu [status|start|clear <id>]",
   examples: [".ratmenu status"],

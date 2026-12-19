@@ -1,5 +1,5 @@
 /**
- * VEA — /bugmenu  (alias: /GXPLOIT, /umenu)
+ * VEA — /bugmenu  (alias: /gxploit, /umenu)
  *
  * Menu interaktif (native flow) untuk semua fitur GXPLOIT:
  *   - Sendbug (bug0..bug11)
@@ -23,8 +23,8 @@ const engine = require("../../lib/GXPLOIT/engine.cjs");
 
 const pluginConfig = {
   name: "bugmenu",
-  alias: ["GXPLOIT", "umenu"],
-  category: "GXPLOIT",
+  alias: ["gxploit", "umenu"],
+  category: "gxploit",
   description: "Menu interaktif semua fitur GXPLOIT",
   usage: ".bugmenu",
   examples: [".bugmenu"],

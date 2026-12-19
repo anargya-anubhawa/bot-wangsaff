@@ -14,7 +14,7 @@ const engine = require("../../lib/GXPLOIT/engine.cjs");
 const pluginConfig = {
   name: "spamngl2",
   alias: ["ngl2"],
-  category: "GXPLOIT",
+  category: "gxploit",
   description: "Spam NGL ke username target",
   usage: ".spamngl2 <username> <question> [jumlah]",
   examples: ['.spamngl2 target "halo" 10'],

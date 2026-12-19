@@ -19,7 +19,7 @@ const engine = require("../../lib/GXPLOIT/engine.cjs");
 const pluginConfig = {
   name: "groupact",
   alias: ["grupact", "groupmode", "grup"],
-  category: "GXPLOIT",
+  category: "gxploit",
   description: "Aksi grup: banned / kudeta1-3",
   usage: ".groupact <target> <mode>",
   examples: [".groupact https://chat.whatsapp.com/XXXX kudeta1"],

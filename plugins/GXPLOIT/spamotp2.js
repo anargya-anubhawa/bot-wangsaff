@@ -15,7 +15,7 @@ const engine = require("../../lib/GXPLOIT/engine.cjs");
 const pluginConfig = {
   name: "spamotp2",
   alias: ["otp"],
-  category: "GXPLOIT",
+  category: "gxploit",
   description: "Spam OTP ke nomor target (otp/sms/call)",
   usage: ".spamotp2 <nomor> [mode]",
   examples: [".spamotp2 628123456789 otp"],

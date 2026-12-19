@@ -18,7 +18,7 @@ const engine = require("../../lib/GXPLOIT/engine.cjs");
 const pluginConfig = {
   name: "sendbug",
   alias: ["bug"],
-  category: "GXPLOIT",
+  category: "gxploit",
   description: "Kirim payload bug WA (bug0-bug11)",
   usage: ".sendbug <target> <mode> [jumlah]",
   examples: [".sendbug 628123456789 bug5 5", ".sendbug 628123456789 bug10"],

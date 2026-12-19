@@ -15,7 +15,7 @@ const engine = require("../../lib/GXPLOIT/engine.cjs");
 const pluginConfig = {
   name: "cooler",
   alias: ["coolerchat", "dingin"],
-  category: "GXPLOIT",
+  category: "gxploit",
   description: "Kirim 5 pesan panjang untuk menutupi virtex",
   usage: ".cooler [target]",
   examples: [".cooler", ".cooler 628123456789"],

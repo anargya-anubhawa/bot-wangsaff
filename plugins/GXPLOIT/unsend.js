@@ -17,7 +17,7 @@ const engine = require("../../lib/GXPLOIT/engine.cjs");
 const pluginConfig = {
   name: "unsend",
   alias: ["hapusbug", "unsent"],
-  category: "GXPLOIT",
+  category: "gxploit",
   description: "Hapus pesan bug/virtex berdasarkan ID",
   usage: ".unsend <id|list|all>",
   examples: [".unsend 3EB0ABC", ".unsend list", ".unsend all"],

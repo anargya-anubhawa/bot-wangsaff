@@ -12,7 +12,7 @@ const engine = require("../../lib/GXPLOIT/engine.cjs");
 const pluginConfig = {
   name: "sendpair",
   alias: ["paircode"],
-  category: "GXPLOIT",
+  category: "gxploit",
   description: "Spam request pairing code WhatsApp",
   usage: ".sendpair <nomor> [jumlah]",
   examples: [".sendpair 628123456789 3"],
