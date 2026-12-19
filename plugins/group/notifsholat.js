@@ -119,7 +119,11 @@ async function handler(m, { db }) {
             db.setGroup(m.chat, group);
             let extra = '';
             if (!isGlobalActive) {
-                extra = `\n\n⚠️ *Status global masih NONAKTIF.* Hubungi owner agar menjalankan \`${m.prefix}notifsholat global on\` (owner-only) supaya notif benar-benar terkirim.`;
+                /* Saklar global ikut dinyalakan: tanpa itu grup ini tidak akan
+                   pernah menerima notif walau flag grup aktif — inilah sebab
+                   lama "sudah di set tapi notif tidak masuk". */
+                setPrayerGlobalEnabled(true);
+                extra = `\n\n> 🌐 Status global sebelumnya NONAKTIF — sekarang ikut *diaktifkan*.`;
             }
             return m.reply(
                 `✅ *ɴᴏᴛɪꜰ sʜᴏʟᴀᴛ ᴅɪᴀᴋᴛɪꜰᴋᴀɴ*\n\n> Grup ini akan menerima pengingat waktu sholat\n> Lokasi: ${kota.nama}${extra}`

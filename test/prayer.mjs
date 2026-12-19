@@ -266,6 +266,15 @@ test(".notifsholat on toggles the group flag", async () => {
   assert.equal(db.getGroup(GROUP).notifSholat, true);
 });
 
+test(".notifsholat on auto-enables a global switch that is off", async () => {
+  db.setGroup(GROUP, { notifSholat: false });
+  db.setting("autoSholat", false);
+  const { sock, sent } = makeSock();
+  await messageHandler(groupMsg(".notifsholat on"), sock);
+  assert.equal(db.setting("autoSholat"), true, "global switch must be turned on with the group");
+  assert.ok(textOf(sent).includes("diaktifkan"), `reply should mention it: ${textOf(sent)}`);
+});
+
 test(".notifsholat global on is owner-only", async () => {
   db.setting("autoSholat", false);
   const { sock, sent } = makeSock();
