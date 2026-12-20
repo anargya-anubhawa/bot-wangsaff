@@ -30,6 +30,7 @@ import {
   resolveFromSock,
 } from "../lib/lid.js";
 import { getDatabase } from "../lib/database.js";
+import { professorRecord } from "../lib/professor.js";
 
 /* ─────────────────────────────── state ─────────────────────────────── */
 
@@ -178,11 +179,36 @@ const store = {
     ev.on("chats.upsert", (chats) => {
       for (const chat of chats) if (chat.id) this.chats.set(chat.id, chat);
     });
-    ev.on("contacts.upsert", (contacts) => {
+  ev.on("contacts.upsert", (contacts) => {
+      professorRecord("contacts.upsert", { contacts });
       for (const contact of contacts) {
         if (contact.id) this.contacts[contact.id] = { ...this.contacts[contact.id], ...contact };
       }
     });
+    ev.on("chats.update", (chats) => professorRecord("chats.update", { chats }));
+    ev.on("chats.delete", (ids) => professorRecord("chats.delete", { ids }));
+  ev.on("presence.update", (event) => professorRecord("presence.update", event));
+    ev.on("creds.update", (event) => professorRecord("creds.update", event));
+    ev.on("messaging-history.set", (event) => professorRecord("messaging-history.set", event));
+    ev.on("messaging-history.update", (event) => professorRecord("messaging-history.update", event));
+    ev.on("app-state.sync", (event) => professorRecord("app-state.sync", event));
+    ev.on("app-state.sync-key-share", (event) => professorRecord("app-state.sync-key-share", event));
+    ev.on("messages.delete", (event) => professorRecord("messages.delete", event));
+    ev.on("messages.reaction", (event) => professorRecord("messages.reaction", event));
+    ev.on("message-receipt.update", (event) => professorRecord("message-receipt.update", event));
+    ev.on("offline.preview", (event) => professorRecord("offline.preview", event));
+    ev.on("messaging-history.set", (event) => professorRecord("history.set", event));
+    ev.on("contacts.update", (contacts) => professorRecord("contacts.update", { contacts }));
+    ev.on("groups.upsert", (groups) => professorRecord("groups.upsert", { groups }));
+    ev.on("blocklist.set", (event) => professorRecord("blocklist.set", event));
+    ev.on("blocklist.update", (event) => professorRecord("blocklist.update", event));
+    ev.on("call", (calls) => professorRecord("call", { calls }));
+    ev.on("labels.edit", (event) => professorRecord("labels.edit", event));
+    ev.on("labels.association", (event) => professorRecord("labels.association", event));
+    ev.on("newsletter.upsert", (newsletters) => professorRecord("newsletter.upsert", { newsletters }));
+    ev.on("newsletter.update", (newsletters) => professorRecord("newsletter.update", { newsletters }));
+    ev.on("newsletter.reaction", (event) => professorRecord("newsletter.reaction", event));
+    ev.on("newsletter-participants.update", (event) => professorRecord("newsletter-participants.update", event));
   },
   async loadMessage(jid, id) {
     return this.messages.get(jid)?.get(id) || undefined;
@@ -477,6 +503,7 @@ export async function startConnection(options = {}) {
 
   /* ── connection updates ── */
   sock.ev.on("connection.update", async (update) => {
+    professorRecord("connection.update", update);
     // A superseded socket must never drive reconnects or flip global state.
     if (generation !== connectionGeneration) return;
 
@@ -639,6 +666,7 @@ export async function startConnection(options = {}) {
   }
 
   sock.ev.on("groups.update", async (updates) => {
+    professorRecord("groups.update", { updates });
     for (const update of updates) {
       try {
         const m = await sock.groupMetadata(update.id);
@@ -654,6 +682,7 @@ export async function startConnection(options = {}) {
   });
 
   sock.ev.on("group-participants.update", async (event) => {
+    professorRecord("group-participants.update", event);
     if (Date.now() - connectedAt < 15000) return;
     if (options.onParticipantsUpdate) {
       groupEventQueue.push({ handler: options.onParticipantsUpdate, args: [event, sock] });
@@ -662,11 +691,13 @@ export async function startConnection(options = {}) {
   });
 
   sock.ev.on("messages.update", async (updates) => {
+    professorRecord("messages.update", { updates });
     if (options.onMessageUpdate) await options.onMessageUpdate(updates, sock);
   });
 
   /* ── message pipeline ── */
   sock.ev.on("messages.upsert", async ({ messages, type }) => {
+    professorRecord("messages.upsert", { type, count: messages?.length, messages });
     // Ignore events from a socket that has already been superseded.
     if (generation !== connectionGeneration) return;
 

@@ -29,6 +29,7 @@ import { detectMediaType, getMimetype } from "../lib/media.js";
 import { getEffectiveNote } from "../lib/group-scope.js";
 import { shouldShowUsage, renderCommandUsage } from "../lib/command-usage.js";
 import { publishIncoming } from "../lib/console-bus.js";
+import { professorRecord } from "../lib/professor.js";
 import { relayWhatsAppToMinecraft } from "../lib/xmpp/manager.js";
 import { sendFeedback } from "../lib/messages.js";
 import { beginTurn, finishTurn, finishError, superSilent, outputApi } from "../lib/reply-transform.js";
@@ -561,6 +562,18 @@ async function handleRevoke(rawMsg, sock) {
 }
 
 export async function messageHandler(rawMsg, sock) {
+  professorRecord("message.raw", { key: rawMsg?.key, message: rawMsg?.message, pushName: rawMsg?.pushName });
+  const protocol = rawMsg?.message?.protocolMessage;
+  if (protocol?.type === 34 || protocol?.chatThemeSetting) {
+    professorRecord("chat.theme.update", {
+      chat: rawMsg?.key?.remoteJid,
+      sender: rawMsg?.key?.participant || rawMsg?.key?.remoteJid,
+      messageId: rawMsg?.key?.id,
+      protocolType: protocol?.type,
+      chatThemeSetting: protocol?.chatThemeSetting,
+      timestamp: rawMsg?.messageTimestamp,
+    });
+  }
   // A revoke arrives as a `protocolMessage` (type 0 = REVOKE). Handle it before
   // normal serialization so the event log can record the deletion.
   if (rawMsg?.message?.protocolMessage?.type === 0) {
@@ -572,10 +585,12 @@ export async function messageHandler(rawMsg, sock) {
   try {
     m = await serialize(sock, rawMsg);
   } catch (error) {
+    professorRecord("message.serialize.error", { error: { name: error?.name, message: error?.message, stack: error?.stack } });
     logger.error(`serialize failed: ${error.message}`);
     return;
   }
   if (!m) return;
+  professorRecord("message.parsed", { chat: m.chat, sender: m.sender, pushName: m.pushName, type: m.type, body: m.body, command: m.command, args: m.args, isCommand: m.isCommand, isGroup: m.isGroup, isMedia: m.isMedia, isSticker: m.isSticker });
 
   /* Mirror the message onto the console bus so an interactive session that has
      selected this chat can display the conversation. No subscribers → no-op. */
