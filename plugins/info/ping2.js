@@ -41,7 +41,15 @@ function getDisk() {
             percent: +(used / total * 100).toFixed(1)
         }
     } catch {
-        return null
+        // exec gagal (container tanpa df) — pakai fs.statfs bawaan Node
+        try {
+            const s = fs.statfsSync('/')
+            const total = s.blocks * s.bsize
+            const used = (s.blocks - s.bfree) * s.bsize
+            return { total, used, percent: +(used / total * 100).toFixed(1) }
+        } catch {
+            return null
+        }
     }
 }
 

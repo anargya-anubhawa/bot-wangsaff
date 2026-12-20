@@ -22,6 +22,7 @@ import { startConnection, getSocket } from "./core/connection.js";
 import { messageHandler } from "./core/message.js";
 import { startScheduler } from "./lib/scheduler.js";
 import { runBootInterface } from "./lib/console-ui.js";
+import { reportEcosystem } from "./lib/ecosystem.js";
 import { startControlServer } from "./lib/control-server.js";
 import { startHotReload } from "./lib/hot-reload.js";
 import { restartBot, shutdownResources, isWatchMode, onBeforeRestart } from "./lib/restart.js";
@@ -178,6 +179,10 @@ async function boot({ showBanner = true } = {}) {
 
   logger.info("starting scheduler…");
   startScheduler();
+
+  /* one-line report of the host capabilities the optional features rely on
+     (ICMP ping, df/statfs, ...) so a degraded container is visible at boot */
+  reportEcosystem();
 
   logger.info("starting connection…");
   await startConnection({

@@ -10,6 +10,7 @@
 
 import { performance } from "perf_hooks";
 import { execFile } from "child_process";
+import net from "net";
 import { promisify } from "util";
 
 const execFileAsync = promisify(execFile);
@@ -28,6 +29,10 @@ const pluginConfig = {
 
 /**
  * Mengukur ping VPS ke 1.1.1.1
+ *
+ * ICMP (`ping`) butuh CAP_NET_RAW yang sering tidak ada di container
+ * (Pterodactyl dsb.) — kalau gagal, fallback ke TCP connect RTT ke 1.1.1.1:443
+ * yang berjalan di mana pun Node jalan.
  */
 async function getServerPing() {
   try {
@@ -47,8 +52,23 @@ async function getServerPing() {
 
     return Math.max(1, Math.round(Number(match[1])));
   } catch {
-    return null;
+    return tcpPing();
   }
+}
+
+/** TCP handshake RTT ke 1.1.1.1:443 (fallback ICMP yang butuh privilege). */
+function tcpPing(host = "1.1.1.1", port = 443, timeout = 3000) {
+  return new Promise((resolve) => {
+    const start = performance.now();
+    const sock = net.connect({ host, port, timeout });
+    const done = (value) => {
+      sock.destroy();
+      resolve(value);
+    };
+    sock.once("connect", () => done(Math.max(1, Math.round(performance.now() - start))));
+    sock.once("timeout", () => done(null));
+    sock.once("error", () => done(null));
+  });
 }
 
 async function handler(m) {
@@ -58,7 +78,6 @@ async function handler(m) {
   // ==========================================
 
   const serverPing = await getServerPing();
-
   // ==========================================
   // 2. MESSAGE LATENCY
   // ==========================================

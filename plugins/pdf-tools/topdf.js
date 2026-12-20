@@ -20,6 +20,10 @@ const ENGINE_LABEL = {
   "builtin-image": "Gambar → PDF",
   "builtin-text": "Teks → PDF",
   passthrough: "PDF",
+  "local-docx": "Lokal dasar (docx)",
+  "local-pptx": "Lokal dasar (pptx)",
+  "local-xlsx": "Lokal dasar (xlsx)",
+  "local-rtf": "Lokal dasar (rtf)",
 };
 
 const pluginConfig = {
