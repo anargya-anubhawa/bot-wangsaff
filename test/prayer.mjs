@@ -5,8 +5,9 @@
  *
  *   • the city search / schedule fetch parse the myquran payload;
  *   • the schedule is cached for the local day, and `prayerTime()` reads HH:MM;
- *   • `checkPrayerReminders()` sends to groups with `notifSholat` only when
- *     the global switch (`autoSholat`) is on;
+ *   • `checkPrayerReminders()` sends to groups with `notifSholat` — there is
+ *     no global switch anymore, per-group opt-in is the only gate (a stale
+ *     legacy `autoSholat` setting is ignored);
  *   • a reminder fires once per prayer per day (no double send on re-tick);
  *   • `.notifsholat` toggles the group flag and owner can set the city /
  *     global switch.
@@ -125,24 +126,19 @@ test("schedule fetch + prayerTime reads HH:MM", async () => {
 
 /* ───────────────────────── 2. reminder delivery ───────────────────────── */
 
-test("reminder sends only when global switch is on and group opted in", async () => {
+test("reminder sends to opted-in groups (per-group only, no global switch)", async () => {
   const restore = stubFetch();
   try {
     db.registerGroup(GROUP, { name: "Grup Sholat", status: "active", activated: true });
     db.setGroup(GROUP, { notifSholat: true });
     db.setting("autoSholatKota", { nama: "KAB. BANDUNG", id: "1201" });
+    delete db.getSettings().autoSholat;
     prayer.resetPrayerState();
 
     const sent = [];
     const sock = { sendMessage: async (jid, content) => sent.push({ jid, content }) };
 
-    /* global OFF → nothing is sent */
-    db.setting("autoSholat", false);
-    await prayer.checkPrayerReminders(sock);
-    assert.equal(sent.length, 0, "must not send while global is off");
-
-    /* global ON → the subuh reminder fires once */
-    db.setting("autoSholat", true);
+    /* group opted in → the subuh reminder fires once (no global setting needed) */
     await prayer.checkPrayerReminders(sock);
     assert.equal(sent.length, 1, `expected 1 reminder, got ${sent.length}`);
     assert.equal(sent[0].jid, GROUP);
@@ -168,7 +164,6 @@ test("reminder sends only when global switch is on and group opted in", async ()
 test("a late tick within the catch-up window fires once; older ones do not", async () => {
   const restore = stubFetch({ subuh: offsetHHMM(-2), imsak: offsetHHMM(-10) });
   try {
-    db.setting("autoSholat", true);
     db.setting("autoSholatKota", { nama: "KAB. BANDUNG", id: "1201" });
     db.setGroup(GROUP, { notifSholat: true });
     prayer.resetPrayerState();
@@ -188,10 +183,29 @@ test("a late tick within the catch-up window fires once; older ones do not", asy
   }
 });
 
+test("stale legacy autoSholat=false is ignored: group opt-in alone decides, setting untouched", async () => {
+  const restore = stubFetch();
+  try {
+    db.setting("autoSholatKota", { nama: "KAB. BANDUNG", id: "1201" });
+    db.setGroup(GROUP, { notifSholat: true });
+    /* A pre-removal database may still carry the old global switch. */
+    db.setting("autoSholat", false);
+    prayer.resetPrayerState();
+
+    const sent = [];
+    const sock = { sendMessage: async (jid, content) => sent.push({ jid, content }) };
+    await prayer.checkPrayerReminders(sock);
+    assert.equal(sent.length, 1, `group opt-in alone must deliver, got ${sent.length}`);
+    assert.equal(db.setting("autoSholat"), false, "legacy setting must be left untouched (ignored)");
+    delete db.getSettings().autoSholat;
+  } finally {
+    restore();
+  }
+});
+
 test("scheduler tick calls the reminder (no schedule rows needed)", async () => {
   const restore = stubFetch();
   try {
-    db.setting("autoSholat", true);
     db.setting("autoSholatKota", { nama: "KAB. BANDUNG", id: "1201" });
     db.setGroup(GROUP, { notifSholat: true });
     prayer.resetPrayerState();
@@ -266,30 +280,24 @@ test(".notifsholat on toggles the group flag", async () => {
   assert.equal(db.getGroup(GROUP).notifSholat, true);
 });
 
-test(".notifsholat on auto-enables a global switch that is off", async () => {
+test(".notifsholat on only sets the group flag (no global setting is created)", async () => {
   db.setGroup(GROUP, { notifSholat: false });
-  db.setting("autoSholat", false);
+  delete db.getSettings().autoSholat;
   const { sock, sent } = makeSock();
   await messageHandler(groupMsg(".notifsholat on"), sock);
-  assert.equal(db.setting("autoSholat"), true, "global switch must be turned on with the group");
-  assert.ok(textOf(sent).includes("diaktifkan"), `reply should mention it: ${textOf(sent)}`);
+  assert.equal(db.getGroup(GROUP).notifSholat, true);
+  assert.equal(db.setting("autoSholat"), undefined, "no global switch may be created anymore");
+  assert.ok(textOf(sent).includes("ᴅɪᴀᴋᴛɪꜰᴋᴀɴ"), `reply should confirm activation: ${textOf(sent)}`);
 });
 
-test(".notifsholat global on is owner-only", async () => {
-  db.setting("autoSholat", false);
+test(".notifsholat global is removed: replies with per-group guidance and writes no setting", async () => {
+  delete db.getSettings().autoSholat;
   const { sock, sent } = makeSock();
-  await messageHandler(groupMsg(".notifsholat global on", { sender: USER, isAdmin: false }), sock);
-  const deny = textOf(sent);
-  assert.ok(
-    deny.includes("Hanya owner") || deny.includes("Admin only") || deny.includes("owner"),
-    `non-owner must be denied: ${deny}`,
-  );
-  assert.equal(db.setting("autoSholat"), false, "non-owner must not flip the global switch");
-
-  const { sock: s2, sent: sent2 } = makeSock();
-  await messageHandler(groupMsg(".notifsholat global on"), s2);
-  assert.equal(db.setting("autoSholat"), true);
-  assert.ok(textOf(sent2).includes("AKTIF"), `got: ${textOf(sent2)}`);
+  await messageHandler(groupMsg(".notifsholat global on"), sock);
+  const txt = textOf(sent);
+  assert.ok(txt.includes("sudah dihapus"), `reply should say the global switch is gone: ${txt}`);
+  assert.ok(txt.includes("notifsholat on"), `reply should point at the per-group toggle: ${txt}`);
+  assert.equal(db.setting("autoSholat"), undefined, "removed feature must not write any setting");
 });
 
 test(".notifsholat kota sets the city via the API", async () => {

@@ -91,16 +91,46 @@ function platformOf(url) {
 
 /* ─────────────────────────── YouTube ─────────────────────────── */
 
+const YT_STEP_DOWN = ["720", "480", "360", "240", "144"];
+
 async function downloadYouTube(m, ctx, url) {
   const target = normalizeYouTubeUrl(url);
-  const info = await resolveVideo(target, "720");
-  if (!info?.url) throw new Error("Gagal mendapatkan video.");
+  let lastError = null;
+  let picked = null;
 
-  const buffer = await toPlayableVideoBuffer(info.url, info.audioUrl || null);
-  if (buffer.length > MAX_MEDIA_BYTES) {
-    throw new Error(`Ukuran video terlalu besar (${formatBytes(buffer.length)}). Coba \`.ytdl\` dan pilih resolusi lebih rendah.`);
+  for (const q of YT_STEP_DOWN) {
+    let info;
+    try {
+      info = await resolveVideo(target, q);
+    } catch (error) {
+      lastError = error;
+      continue;
+    }
+    if (!info?.url) {
+      lastError = new Error("Gagal mendapatkan video.");
+      continue;
+    }
+
+    let buffer;
+    try {
+      buffer = await toPlayableVideoBuffer(info.url, info.audioUrl || null);
+    } catch (error) {
+      lastError = error;
+      continue;
+    }
+
+    if (buffer.length <= MAX_MEDIA_BYTES) {
+      picked = { buffer, info, quality: info.quality || q };
+      break;
+    }
+    lastError = new Error(
+      `Ukuran video terlalu besar (${formatBytes(buffer.length)}). Coba \`.ytdl\` dan pilih resolusi lebih rendah.`,
+    );
   }
 
+  if (!picked) throw lastError || new Error("Gagal mendapatkan video.");
+
+  const { buffer, info, quality } = picked;
   const title = info.title || "YouTube";
   await ctx.sock.sendMessage(
     m.chat,
@@ -108,7 +138,7 @@ async function downloadYouTube(m, ctx, url) {
       video: buffer,
       mimetype: "video/mp4",
       fileName: `${safeName(title)}.mp4`,
-      caption: `🎬 *${title}*\n> YouTube • ${formatBytes(buffer.length)}`,
+      caption: `🎬 *${title}*\n> YouTube${quality ? ` • ${quality}p` : ""} • ${formatBytes(buffer.length)}`,
     },
     { quoted: m.raw },
   );

@@ -28,6 +28,10 @@
  *   VN yang dibalas / VN yang sudah dipilih -> teks `.sa <teks>` (TTS)
  *   -> suara video itu sendiri.
  *
+ * *Extract*: balas stiker bersuara dengan `.sa extract` (alias `.sa ekstrak`)
+ * -> audio stiker itu (audioMessage saudara di proto stiker, lihat
+ * lib/sticker-audio.js) dikirim balik sebagai MP3.
+ *
  * Hasilnya stiker yang berbunyi saat diputar (fitur "sound sticker" WhatsApp).
  *
  * Cara mengirim stiker suaranya (upload manual + proto mentah) ada di
@@ -65,6 +69,7 @@ import {
   MASA_PILIHAN,
 } from '../../lib/stickerAudioCache.js';
 import { kirimStikerSuara } from '../../lib/stickerSuara.js';
+import { extractStickerAudioMp3 } from '../../lib/sticker-audio.js';
 
 ff.setFfmpegPath(ffmpegPath);
 
@@ -285,7 +290,10 @@ function teksBantuan(cmd) {
     `*4. VN/audio/file mp3 yang membalas stiker/gambar/video*\n` +
     `Cukup balas VN/audio itu dengan *${cmd}*\n\n` +
     `*5. Kirim gambar/video sambil membalas VN*\n` +
-    `Geser/balas VN-nya, lampirkan gambar/video, beri caption *${cmd}*`
+    `Geser/balas VN-nya, lampirkan gambar/video, beri caption *${cmd}*\n\n` +
+    `*6. Extract audio dari stiker bersuara*\n` +
+    `Balas stiker bersuara dengan *${cmd} extract*\n` +
+    `_Audionya dikirim balik sebagai MP3_`
   );
 }
 
@@ -505,6 +513,105 @@ async function potongLimit(senderLid) {
   }
 }
 
+/**
+ * `.sa extract` — ambil audio dari stiker bersuara, kirim sebagai MP3.
+ * Sumber audioMessage: proto stiker yang dibalas (langsung) -> cache stiker
+ * yang pernah lewat -> chunk audio embedded di webp (lihat
+ * extractStickerAudioMp3 di lib/sticker-audio.js).
+ */
+async function handleExtract(m, { sock, shortType, remoteJid, message, cmd, senderLid }) {
+  const dibalas = infoDibalas(message);
+  const quoted = m.quoted;
+  const balasStiker = dibalas.jenis === 'sticker' || !!quoted?.isSticker;
+  const stikerSendiri = shortType === 'sticker' || !!m.isSticker;
+
+  if (!balasStiker && !stikerSendiri) {
+    return sock.sendMessage(
+      remoteJid,
+      {
+        text:
+          `🔊 *Extract audio stiker*\n\n` +
+          `> Balas stiker bersuara dengan *${cmd} extract*.\n` +
+          `> Audionya akan dikirim balik sebagai MP3.`,
+      },
+      { quoted: message },
+    );
+  }
+
+  // Cek limit seperti alur pembuatan stiker (dipotong setelah berhasil).
+  try {
+    const data = userBerlimit(senderLid);
+    if (data && data.energi < BIAYA_LIMIT) {
+      return sock.sendMessage(
+        remoteJid,
+        {
+          text:
+            `⚠️ *Energi tidak cukup.*\n\n` +
+            `Sisa energi: ${data.energi}\nButuh: ${BIAYA_LIMIT}\n` +
+            `_Energi dipakai untuk mengekstrak audio stiker._`,
+        },
+        { quoted: message },
+      );
+    }
+  } catch (error) {
+    console.error(`[SA] Gagal mengecek energi: ${error?.message || error}`);
+  }
+
+  try {
+    await sock.sendMessage(remoteJid, { react: { text: '⏰', key: message.key } }).catch(() => {});
+
+    // Webp stiker diunduh hanya untuk fallback audio embedded (best effort).
+    let webpBuffer = null;
+    try {
+      const src = balasStiker ? quoted : m;
+      if (typeof src?.download === 'function') webpBuffer = await src.download().catch(() => null);
+      if (!webpBuffer?.length && src) webpBuffer = await downloadMedia(src).catch(() => null);
+    } catch {
+      webpBuffer = null;
+    }
+
+    const targetProto = balasStiker ? (dibalas.media?.quoted ?? message) : message;
+    const hasil = await extractStickerAudioMp3(targetProto, {
+      remoteJid,
+      stanzaId: dibalas.media?.stanzaId,
+      webpBuffer: webpBuffer?.length ? webpBuffer : null,
+    });
+
+    if (!hasil) {
+      await sock.sendMessage(
+        remoteJid,
+        {
+          text:
+            `❌ Stiker ini tidak punya suara.\n\n` +
+            `> Pastikan yang dibalas adalah *stiker bersuara* (stiker yang berbunyi saat diputar), ` +
+            `lalu coba lagi dengan *${cmd} extract*.`,
+        },
+        { quoted: message },
+      );
+      await sock.sendMessage(remoteJid, { react: { text: '❌', key: message.key } }).catch(() => {});
+      return;
+    }
+
+    await sock.sendMessage(
+      remoteJid,
+      { audio: hasil.buffer, mimetype: hasil.mimetype, ptt: false },
+      { quoted: message },
+    );
+    console.log(
+      `[SA] ✔ extract audio stiker (${hasil.source}${hasil.converted ? ' → mp3' : ''}, ${(hasil.buffer.length / 1024).toFixed(1)} KB)`,
+    );
+    await potongLimit(senderLid);
+  } catch (error) {
+    console.log(`[SA] ✘ extract audio stiker: ${error?.message || error}`);
+    await sock.sendMessage(
+      remoteJid,
+      { text: `❌ Gagal mengekstrak audio stiker.\n\n${error?.message || error}` },
+      { quoted: message },
+    );
+    await sock.sendMessage(remoteJid, { react: { text: '❌', key: message.key } }).catch(() => {});
+  }
+}
+
 async function handle(m, { sock }) {
   // Di VEA `m.type` berbentuk "imageMessage"/"audioMessage"; di sini dipakai
   // jenis pendek ('image'|'video'|'sticker'|'audio') seperti RESBOT.
@@ -527,6 +634,12 @@ async function handle(m, { sock }) {
   const cmd = prefix + command;
   const teks = String(m.text || '').trim();
   const user = senderLid;
+
+  // `.sa extract` / `.sa ekstrak`: ambil audio dari stiker bersuara -> MP3.
+  const kataPertama = teks.split(/\s+/)[0]?.toLowerCase();
+  if (kataPertama === 'extract' || kataPertama === 'ekstrak') {
+    return handleExtract(m, { sock, shortType, remoteJid, message, cmd, senderLid });
+  }
 
   if (teks.toLowerCase() === 'batal') {
     const ada = ambilPilihan(remoteJid, user);
@@ -680,9 +793,9 @@ const pluginConfig = {
   name: 'sa',
   alias: ['stickeraudio', 'stikeraudio'],
   category: 'sticker',
-  description: 'Membuat stiker berbunyi (sound sticker) dari gambar/stiker/video + suara VN atau teks (TTS)',
-  usage: '.sa <teks> (balas/kirim gambar) atau .sa (balas VN/audio)',
-  example: '.sa halo semua',
+  description: 'Membuat stiker berbunyi (sound sticker) dari gambar/stiker/video + suara VN atau teks (TTS); .sa extract untuk mengambil audio dari stiker bersuara',
+  usage: '.sa <teks> (balas/kirim gambar) | .sa (balas VN/audio) | .sa extract (balas stiker bersuara)',
+  example: '.sa extract',
   isOwner: false,
   isPremium: false,
   isGroup: false,

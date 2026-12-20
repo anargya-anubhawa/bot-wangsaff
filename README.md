@@ -82,6 +82,9 @@ Core mechanics:
   without it. Without LibreOffice, the Adobe PDF Services API is used as a
   cloud fallback when `PDF_SERVICES_CLIENT_ID` / `PDF_SERVICES_CLIENT_SECRET`
   are set in `.env` (free credentials from Adobe).
+- **yt-dlp** for `.ytdl` / `.viddl`: auto-downloaded once into `tools/` on
+  first use (or run `tools/install-ytdlp.sh`); override with `YTDLP_PATH`.
+  Node on `PATH` is required — it is passed to yt-dlp as its JS runtime.
 
 ---
 

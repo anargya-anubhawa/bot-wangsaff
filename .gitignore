@@ -40,3 +40,10 @@ GXPLOIT-report.json
 
 .opencode
 AGENTS.md
+
+# yt-dlp binary (auto-downloaded by ensureYtDlp / tools/install-ytdlp.sh)
+tools/yt-dlp
+tools/yt-dlp_linux
+tools/yt-dlp_macos
+tools/yt-dlp.exe
+tools/*.download-*
