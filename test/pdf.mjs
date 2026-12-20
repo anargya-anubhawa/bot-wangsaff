@@ -423,8 +423,8 @@ function makeAdobeFetch(calls) {
 }
 
 /** Run `fn` with LibreOffice forced absent and Adobe env/fetch stubbed; restores everything after. */
-async function withAdobeEnv({ configured = true, fetchImpl } = {}, fn) {
-  const keys = ["LIBREOFFICE_PATH", "PATH", "PDF_SERVICES_CLIENT_ID", "PDF_SERVICES_CLIENT_SECRET", "PDF_SERVICES_BASE_URL", "PDF_ADOBE_POLL_MS"];
+async function withAdobeEnv({ configured = true, fetchImpl, pdfMode } = {}, fn) {
+  const keys = ["LIBREOFFICE_PATH", "PATH", "PDF_SERVICES_CLIENT_ID", "PDF_SERVICES_CLIENT_SECRET", "PDF_SERVICES_BASE_URL", "PDF_ADOBE_POLL_MS", "PDF_MODE"];
   const saved = {};
   for (const k of keys) saved[k] = process.env[k];
   const savedFetch = globalThis.fetch;
@@ -438,6 +438,8 @@ async function withAdobeEnv({ configured = true, fetchImpl } = {}, fn) {
     delete process.env.PDF_SERVICES_CLIENT_SECRET;
   }
   delete process.env.PDF_SERVICES_BASE_URL;
+  if (pdfMode === undefined) delete process.env.PDF_MODE;
+  else process.env.PDF_MODE = pdfMode;
   process.env.PDF_ADOBE_POLL_MS = "5";
   if (fetchImpl) globalThis.fetch = fetchImpl;
   convert.resetLibreOfficeCache();
@@ -517,6 +519,140 @@ await test("adobe: unsupported formats (odt) never call Adobe when LibreOffice i
     await assert.rejects(convert.convertToPdf(Buffer.from("fake-odt"), { fileName: "sheet.odt" }), /LibreOffice/);
     assert.equal(calls.length, 0, "Adobe must not be called for unsupported formats");
   });
+});
+
+/* ═══════════════════════ mode selection: libre / cloud / auto ═══════════════════════ */
+
+await test("mode libre is strict: no LibreOffice rejects without calling Adobe", async () => {
+  const calls = [];
+  await withAdobeEnv({ fetchImpl: makeAdobeFetch(calls) }, async () => {
+    await assert.rejects(
+      () => convert.convertToPdf(Buffer.from("PK fake"), { fileName: "deck.pptx", mode: "libre" }),
+      /Mode libre.*LibreOffice/i,
+    );
+    assert.equal(calls.length, 0, "libre mode must never fall back to Adobe");
+  });
+});
+
+await test("mode cloud converts explicitly via Adobe", async () => {
+  const calls = [];
+  await withAdobeEnv({ fetchImpl: makeAdobeFetch(calls) }, async () => {
+    const out = await convert.convertToPdf(Buffer.from("PK fake"), { fileName: "report.docx", mode: "cloud" });
+    assert.equal(out.engine, "adobe");
+    assert.ok(calls.some((c) => c.url.endsWith("/operation/createpdf")));
+  });
+});
+
+await test("mode cloud without credentials rejects naming the .env keys (no LibreOffice attempt)", async () => {
+  const calls = [];
+  const recordingFetch = async (url, init = {}) => {
+    calls.push({ url: String(url), method: init.method || "GET" });
+    throw new Error("network must not be called without credentials");
+  };
+  await withAdobeEnv({ configured: false, fetchImpl: recordingFetch }, async () => {
+    await assert.rejects(
+      () => convert.convertToPdf(Buffer.from("PK fake"), { fileName: "report.docx", mode: "cloud" }),
+      (err) => {
+        assert.ok(/cloud/i.test(err.message), err.message);
+        assert.ok(/PDF_SERVICES_CLIENT_ID/.test(err.message), err.message);
+        return true;
+      },
+    );
+    assert.equal(calls.length, 0);
+  });
+});
+
+await test("mode cloud rejects unsupported .odt without calling Adobe", async () => {
+  const calls = [];
+  const recordingFetch = async (url, init = {}) => {
+    calls.push({ url: String(url), method: init.method || "GET" });
+    throw new Error("network must not be called for odt");
+  };
+  await withAdobeEnv({ fetchImpl: recordingFetch }, async () => {
+    await assert.rejects(
+      () => convert.convertToPdf(Buffer.from("fake-odt"), { fileName: "sheet.odt", mode: "cloud" }),
+      /tidak mendukung/i,
+    );
+    assert.equal(calls.length, 0);
+  });
+});
+
+await test("unknown explicit mode throws a helpful error", async () => {
+  await assert.rejects(
+    () => convert.convertToPdf(Buffer.from("PK fake"), { fileName: "report.docx", mode: "banana" }),
+    /tidak dikenal/i,
+  );
+});
+
+await test("PDF_MODE env default (libre) is honored when no per-call mode is given", async () => {
+  const calls = [];
+  await withAdobeEnv({ pdfMode: "libre", fetchImpl: makeAdobeFetch(calls) }, async () => {
+    assert.equal(convert.getPdfModeDefault(), "libre");
+    await assert.rejects(
+      () => convert.convertToPdf(Buffer.from("PK fake"), { fileName: "report.docx" }),
+      /Mode libre.*LibreOffice/i,
+    );
+    assert.equal(calls.length, 0, "env libre mode must not fall back to Adobe");
+  });
+});
+
+await test("no local fallback: a real docx with neither LibreOffice nor Adobe rejects (was: text-only local PDF)", async () => {
+  const { createDocx } = await import("../lib/docx-writer.js");
+  const realDocx = createDocx("Dokumen contoh untuk pengujian.");
+  assert.ok(realDocx.length > 0);
+  await withAdobeEnv({ configured: false }, async () => {
+    await assert.rejects(
+      () => convert.convertToPdf(realDocx, { fileName: "contoh.docx" }),
+      /LibreOffice/,
+    );
+  });
+});
+
+await test(".pdf mode cloud converts via Adobe and labels engine + mode in the caption", async () => {
+  const calls = [];
+  await withAdobeEnv({ fetchImpl: makeAdobeFetch(calls) }, async () => {
+    const quoted = {
+      isDocument: true,
+      fileName: "report.docx",
+      mimetype: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      download: async () => Buffer.from("PK fake-docx"),
+    };
+    const ctx = makeCtx({ quoted });
+    ctx.m.args = ["mode", "cloud"];
+    await plugin.handler(ctx.m, ctx);
+    assert.equal(ctx.sent.length, 1, "expected exactly one document send");
+    assert.ok(ctx.sent[0].content.caption.includes("Adobe PDF Services"), ctx.sent[0].content.caption);
+    assert.ok(ctx.sent[0].content.caption.includes("mode cloud"), ctx.sent[0].content.caption);
+    assert.ok(calls.some((c) => c.url.endsWith("/operation/createpdf")));
+  });
+});
+
+await test(".pdf mode libre sends nothing and never calls Adobe when LibreOffice is absent", async () => {
+  const calls = [];
+  await withAdobeEnv({ fetchImpl: makeAdobeFetch(calls) }, async () => {
+    const quoted = {
+      isDocument: true,
+      fileName: "deck.pptx",
+      mimetype: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+      download: async () => Buffer.from("PK fake-pptx"),
+    };
+    const ctx = makeCtx({ quoted });
+    ctx.m.args = ["mode", "libre"];
+    await plugin.handler(ctx.m, ctx);
+    assert.equal(ctx.sent.length, 0, "libre mode must not send an Adobe/local result");
+    assert.ok(/LibreOffice/.test(ctx.replies[0]), ctx.replies[0]);
+    assert.equal(calls.length, 0);
+  });
+});
+
+await test(".pdf with an unknown mode replies with the mode choices and sends nothing", async () => {
+  const ctx = makeCtx();
+  ctx.m.args = ["mode", "banana"];
+  await plugin.handler(ctx.m, ctx);
+  assert.equal(ctx.sent.length, 0);
+  assert.ok(/tidak dikenal/.test(ctx.replies[0]), ctx.replies[0]);
+  assert.ok(/mode cloud/.test(ctx.replies[0]), ctx.replies[0]);
+  assert.ok(/mode libre/.test(ctx.replies[0]), ctx.replies[0]);
 });
 
 /* ─────────────────────────── report ─────────────────────────── */

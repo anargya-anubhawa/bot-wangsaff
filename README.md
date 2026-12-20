@@ -147,6 +147,7 @@ All tunables live in two places:
 | `PDF_SERVICES_CLIENT_ID` | — | Adobe PDF Services client ID (fallback cloud converter; empty disables it) |
 | `PDF_SERVICES_CLIENT_SECRET` | — | Adobe PDF Services client secret |
 | `PDF_SERVICES_BASE_URL` | `https://pdf-services.adobe.io` | Adobe region base URL (EU: `https://pdf-services-ew1.adobe.io`) |
+| `PDF_MODE` | `auto` | Default `.pdf` engine: `auto` (LibreOffice → Adobe), `libre`, or `cloud`; overridable per call with `.pdf mode …` |
 | `PDF_MAX_SIZE_MB` | `25` | Maximum accepted PDF-conversion input size |
 | `PDF_TIMEOUT_MS` | `90000` | Conversion timeout |
 | `PDF_JOB_TTL_SECONDS` | `900` | How long a PDF→format picker stays valid |
@@ -914,6 +915,9 @@ if it is missing. Video stickers are capped at 6 seconds.
 Install LibreOffice, or point `LIBREOFFICE_PATH` at `soffice`. Alternatively
 set `PDF_SERVICES_CLIENT_ID` / `PDF_SERVICES_CLIENT_SECRET` in `.env` to use
 the Adobe PDF Services API as a cloud fallback (doc/docx/ppt/pptx/xls/xlsx/rtf).
+The engine can also be forced per conversion — `.pdf mode libre` (LibreOffice
+only), `.pdf mode cloud` (Adobe only), `.pdf mode auto` (default, also settable
+via `PDF_MODE`) — an explicit mode never falls back to the other engine.
 Images and text files still convert without either.
 
 **Scanned PDF → text produces nothing**
