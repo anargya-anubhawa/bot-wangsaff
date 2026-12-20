@@ -6,6 +6,7 @@
  * anti-call feature. Mirrors the reference architecture's handler while
  * staying focused on VEA's feature set.
  */
+import "../lib/baileys-chat-theme-patch.js";
 import {
   makeWASocket,
   DisconnectReason,
