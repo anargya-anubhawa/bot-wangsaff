@@ -357,6 +357,168 @@ await test(".pdf reports a failed download", async () => {
   assert.equal(ctx.reactions.at(-1), "☢");
 });
 
+/* ═══════════════════════════ Adobe PDF Services fallback ═══════════════════════════ */
+
+const adobe = await import("../lib/pdf-adobe.js");
+
+/** Minimal fetch Response stand-in (json/text/arrayBuffer/headers). */
+function mockResponse(status, body, headers = {}) {
+  const buf = Buffer.isBuffer(body)
+    ? body
+    : Buffer.from(typeof body === "string" ? body : JSON.stringify(body ?? {}));
+  return {
+    ok: status >= 200 && status < 300,
+    status,
+    headers: { get: (k) => (k.toLowerCase() in headers ? headers[k.toLowerCase()] : null) },
+    json: async () => JSON.parse(buf.toString("utf8")),
+    text: async () => buf.toString("utf8"),
+    arrayBuffer: async () => buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength),
+  };
+}
+
+/** Stub of the whole Adobe REST flow: token → assets → PUT → createpdf → poll → download. */
+function makeAdobeFetch(calls) {
+  let polls = 0;
+  return async (url, init = {}) => {
+    const method = init.method || "GET";
+    calls.push({ url: String(url), method, headers: init.headers || {}, body: init.body });
+    const u = String(url);
+    if (u.endsWith("/token") && method === "POST") {
+      const form = new URLSearchParams(String(init.body ?? ""));
+      assert.equal(form.get("client_id"), "test-client-id");
+      assert.equal(form.get("client_secret"), "test-client-secret");
+      return mockResponse(200, { access_token: "tok-abc", expires_in: 3600, token_type: "Bearer" });
+    }
+    if (u.endsWith("/assets") && method === "POST") {
+      assert.equal(init.headers["x-api-key"], "test-client-id");
+      assert.equal(init.headers.Authorization, "Bearer tok-abc");
+      assert.equal(JSON.parse(String(init.body)).mediaType, "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
+      return mockResponse(200, { assetID: "urn:aaid:AS:UE1:fake-asset", uploadUri: "https://upload.example/fake" });
+    }
+    if (u === "https://upload.example/fake" && method === "PUT") {
+      assert.ok(Buffer.isBuffer(init.body) && init.body.length > 0, "upload must carry the file bytes");
+      return mockResponse(200, "");
+    }
+    if (u.endsWith("/operation/createpdf") && method === "POST") {
+      assert.equal(JSON.parse(String(init.body)).assetID, "urn:aaid:AS:UE1:fake-asset");
+      return mockResponse(201, {}, { location: "https://pdf-services.adobe.io/operation/createpdf/job1/status" });
+    }
+    if (u.includes("/operation/createpdf/job1/status") && method === "GET") {
+      polls++;
+      if (polls === 1) return mockResponse(200, { status: "in progress" });
+      return mockResponse(200, {
+        status: "done",
+        asset: {
+          assetID: "urn:aaid:AS:UE1:fake-out",
+          downloadUri: "https://download.example/out.pdf",
+          metadata: { type: "application/pdf", size: 24 },
+        },
+      });
+    }
+    if (u === "https://download.example/out.pdf") {
+      return mockResponse(200, Buffer.from("%PDF-1.7\n%fake-adobe-output\n"));
+    }
+    throw new Error(`unexpected fetch ${method} ${u}`);
+  };
+}
+
+/** Run `fn` with LibreOffice forced absent and Adobe env/fetch stubbed; restores everything after. */
+async function withAdobeEnv({ configured = true, fetchImpl } = {}, fn) {
+  const keys = ["LIBREOFFICE_PATH", "PATH", "PDF_SERVICES_CLIENT_ID", "PDF_SERVICES_CLIENT_SECRET", "PDF_SERVICES_BASE_URL", "PDF_ADOBE_POLL_MS"];
+  const saved = {};
+  for (const k of keys) saved[k] = process.env[k];
+  const savedFetch = globalThis.fetch;
+  process.env.LIBREOFFICE_PATH = "/nonexistent/soffice";
+  process.env.PATH = "/nonexistent";
+  if (configured) {
+    process.env.PDF_SERVICES_CLIENT_ID = "test-client-id";
+    process.env.PDF_SERVICES_CLIENT_SECRET = "test-client-secret";
+  } else {
+    delete process.env.PDF_SERVICES_CLIENT_ID;
+    delete process.env.PDF_SERVICES_CLIENT_SECRET;
+  }
+  delete process.env.PDF_SERVICES_BASE_URL;
+  process.env.PDF_ADOBE_POLL_MS = "5";
+  if (fetchImpl) globalThis.fetch = fetchImpl;
+  convert.resetLibreOfficeCache();
+  adobe.resetAdobeTokenCache();
+  try {
+    return await fn();
+  } finally {
+    for (const k of keys) {
+      if (saved[k] === undefined) delete process.env[k];
+      else process.env[k] = saved[k];
+    }
+    globalThis.fetch = savedFetch;
+    convert.resetLibreOfficeCache();
+    adobe.resetAdobeTokenCache();
+  }
+}
+
+await test("adobe: config and format support follow .env credentials", async () => {
+  await withAdobeEnv({ configured: false }, async () => {
+    assert.equal(adobe.isAdobeConfigured(), false);
+  });
+  await withAdobeEnv({ configured: true }, async () => {
+    assert.equal(adobe.isAdobeConfigured(), true);
+    assert.equal(adobe.isAdobeSupported("docx"), true);
+    assert.equal(adobe.isAdobeSupported("doc"), true);
+    assert.equal(adobe.isAdobeSupported("odt"), false);
+    assert.equal(adobe.adobeMediaTypeFor("xlsx"), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+    assert.ok(convert.supportedExtensions().adobe.includes("docx"));
+  });
+});
+
+await test("adobe: office file converts via token/assets/createpdf/poll/download when LibreOffice is absent", async () => {
+  const calls = [];
+  await withAdobeEnv({ fetchImpl: makeAdobeFetch(calls) }, async () => {
+    const input = Buffer.from("PK\u0003\u0004fake-docx-bytes");
+    const out = await convert.convertToPdf(input, { fileName: "report.docx" });
+    assert.equal(out.engine, "adobe");
+    assert.ok(out.buffer.toString("latin1").startsWith("%PDF-1.7"), "must return Adobe's PDF bytes");
+    assert.deepEqual(
+      calls.map((c) => `${c.method} ${c.url.replace("https://pdf-services.adobe.io", "")}`),
+      [
+        "POST /token",
+        "POST /assets",
+        "PUT https://upload.example/fake",
+        "POST /operation/createpdf",
+        "GET /operation/createpdf/job1/status",
+        "GET /operation/createpdf/job1/status",
+        "GET https://download.example/out.pdf",
+      ],
+    );
+    // Second conversion reuses the cached access token (no second /token call).
+    const again = await convert.convertToPdf(input, { fileName: "report.docx" });
+    assert.equal(again.engine, "adobe");
+    assert.equal(calls.filter((c) => c.url.endsWith("/token")).length, 1, "token must be cached");
+  });
+});
+
+await test("adobe: credential failure surfaces Adobe + LibreOffice guidance (legacy .doc)", async () => {
+  const failingFetch = async () =>
+    mockResponse(401, { error: { code: "UNAUTHORIZED", message: "Not authorised to perform the operation." } });
+  await withAdobeEnv({ fetchImpl: failingFetch }, async () => {
+    await assert.rejects(convert.convertToPdf(Buffer.from("fake-doc"), { fileName: "old.doc" }), (err) => {
+      assert.ok(/Adobe PDF Services/.test(err.message), err.message);
+      assert.ok(/LibreOffice/.test(err.message), err.message);
+      return true;
+    });
+  });
+});
+
+await test("adobe: unsupported formats (odt) never call Adobe when LibreOffice is absent", async () => {
+  const calls = [];
+  const recordingFetch = async (url, init = {}) => {
+    calls.push({ url: String(url), method: init.method || "GET" });
+    throw new Error("network must not be called for odt");
+  };
+  await withAdobeEnv({ fetchImpl: recordingFetch }, async () => {
+    await assert.rejects(convert.convertToPdf(Buffer.from("fake-odt"), { fileName: "sheet.odt" }), /LibreOffice/);
+    assert.equal(calls.length, 0, "Adobe must not be called for unsupported formats");
+  });
+});
+
 /* ─────────────────────────── report ─────────────────────────── */
 
 for (const r of results) console.log(`${r.ok ? "ok  " : "FAIL"} ${r.name}${r.ok ? "" : ` — ${r.error}`}`);

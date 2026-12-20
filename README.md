@@ -79,7 +79,9 @@ Core mechanics:
 - **No system `ffmpeg` needed** — the bundled `@ffmpeg-installer/ffmpeg` is used.
 - Optional: **LibreOffice** (`soffice`) on `PATH` for Office-file → PDF
   conversion. Auto-detected, never installed; images and text still convert
-  without it.
+  without it. Without LibreOffice, the Adobe PDF Services API is used as a
+  cloud fallback when `PDF_SERVICES_CLIENT_ID` / `PDF_SERVICES_CLIENT_SECRET`
+  are set in `.env` (free credentials from Adobe).
 
 ---
 
@@ -142,6 +144,9 @@ All tunables live in two places:
 | `NO_CONSOLE` | — | `1` disables the control socket |
 | `CONSOLE_PIPE` | — | Custom control socket path |
 | `LIBREOFFICE_PATH` | *(auto)* | Explicit path to the `soffice` binary |
+| `PDF_SERVICES_CLIENT_ID` | — | Adobe PDF Services client ID (fallback cloud converter; empty disables it) |
+| `PDF_SERVICES_CLIENT_SECRET` | — | Adobe PDF Services client secret |
+| `PDF_SERVICES_BASE_URL` | `https://pdf-services.adobe.io` | Adobe region base URL (EU: `https://pdf-services-ew1.adobe.io`) |
 | `PDF_MAX_SIZE_MB` | `25` | Maximum accepted PDF-conversion input size |
 | `PDF_TIMEOUT_MS` | `90000` | Conversion timeout |
 | `PDF_JOB_TTL_SECONDS` | `900` | How long a PDF→format picker stays valid |
@@ -906,8 +911,10 @@ The bundled ffmpeg is used automatically; reinstall dependencies (`npm install`)
 if it is missing. Video stickers are capped at 6 seconds.
 
 **Office document → PDF fails**
-Install LibreOffice, or point `LIBREOFFICE_PATH` at `soffice`. Images and text
-files still convert without it.
+Install LibreOffice, or point `LIBREOFFICE_PATH` at `soffice`. Alternatively
+set `PDF_SERVICES_CLIENT_ID` / `PDF_SERVICES_CLIENT_SECRET` in `.env` to use
+the Adobe PDF Services API as a cloud fallback (doc/docx/ppt/pptx/xls/xlsx/rtf).
+Images and text files still convert without either.
 
 **Scanned PDF → text produces nothing**
 An image-only PDF carries no text. Use `png`/`jpg` targets, which rasterise

@@ -5,7 +5,8 @@
  * send the result back to the chat.
  *
  *   • Office formats (docx, pptx, xlsx, odt, rtf …) → LibreOffice headless.
- *     When LibreOffice is not installed the command explains how to enable it.
+ *     Without LibreOffice: Adobe PDF Services (cloud, when credentials are
+ *     set in `.env`), then the local basic engine for docx/pptx/xlsx/rtf.
  *   • Images (jpg, png, webp …)                     → built-in PDF writer.
  *   • Text files (txt, md, csv, json …)             → built-in PDF writer.
  *
@@ -13,10 +14,11 @@
  * current message when it is itself a document/image. Conversion and limits
  * live in `lib/pdf-convert.js`.
  */
-import { convertToPdf, resolveExtension, classifyExtension, isLibreOfficeAvailable } from "../../lib/pdf-convert.js";
+import { convertToPdf, resolveExtension, classifyExtension, isLibreOfficeAvailable, isAdobeConfigured } from "../../lib/pdf-convert.js";
 
 const ENGINE_LABEL = {
   libreoffice: "LibreOffice",
+  adobe: "Adobe PDF Services",
   "builtin-image": "Gambar → PDF",
   "builtin-text": "Teks → PDF",
   passthrough: "PDF",
@@ -72,7 +74,8 @@ async function handler(m, { sock, config }) {
       `📄 *PDF Converter*\n\n` +
         `> Reply to a document or image with \`${prefix}pdf\`.\n\n` +
         `*Didukung:* Office (docx, pptx, xlsx, odt, rtf), gambar (jpg, png, webp), teks (txt, md, csv, json).\n` +
-        `*LibreOffice:* ${isLibreOfficeAvailable() ? "terpasang ✅" : "tidak terpasang (format Office dinonaktifkan)"}`,
+        `*LibreOffice:* ${isLibreOfficeAvailable() ? "terpasang ✅ (utama)" : "tidak terpasang"}\n` +
+        `*Adobe PDF Services:* ${isAdobeConfigured() ? "terkonfigurasi ✅ (fallback cloud bila LibreOffice tidak ada)" : "belum diatur (`PDF_SERVICES_CLIENT_ID`/`PDF_SERVICES_CLIENT_SECRET` di `.env`)"}`,
     );
   }
 
