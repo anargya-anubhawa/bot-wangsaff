@@ -680,14 +680,16 @@ export async function messageHandler(rawMsg, sock) {
 
   /* native-flow response — dispatched before anything else so flow ids are
      never mistaken for game answers or commands */
-  if (!m.isCommand && m.body) {
+  if (!m.isCommand && (m.body || m.isMedia)) {
     const ctx = buildContext(m, sock, db, legacyConn, prefix);
-    try {
-      if (await handleFlowAction(m, ctx)) return;
-    } catch (error) {
-      logger.error(`flow dispatch: ${error.message}`);
+    if (m.body) {
+      try {
+        if (await handleFlowAction(m, ctx)) return;
+      } catch (error) {
+        logger.error(`flow dispatch: ${error.message}`);
+      }
     }
-    /* pending-input consumers (menu → user mengetik argumen berikutnya) */
+    /* pending-input consumers (menu → user mengetik argumen / kirim media berikutnya) */
     try {
       if (await runPendingConsumers(m, ctx)) return;
     } catch (error) {
