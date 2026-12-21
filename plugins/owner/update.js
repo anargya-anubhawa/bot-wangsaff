@@ -117,6 +117,16 @@ function renderCheck(report, prefix) {
     return L.join("\n");
   }
 
+  if (report.status === "drifted") {
+    L.push("");
+    L.push(`⚠️ *Commit sama, tetapi ${report.totalFiles} file lokal berbeda.*`);
+    for (const file of (report.localDrift || []).slice(0, 15)) L.push(`> • \`${file}\``);
+    if ((report.localDrift || []).length > 15) L.push(`> • … +${report.localDrift.length - 15} file lainnya`);
+    L.push("");
+    L.push(`> Terapkan penimpaan: \`${prefix}update\``);
+    return L.join("\n");
+  }
+
   if (report.status === "no-baseline") {
     L.push("");
     L.push(`ℹ️ *Belum ada baseline lokal.*`);

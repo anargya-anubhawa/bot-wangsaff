@@ -80,7 +80,9 @@ test("applyUpdate overwrites files atomically (rename, not in-place truncate)", 
     process.env.GITHUB_TOKEN = "test";
     process.env.UPDATE_BASELINE = "old-sha";
 
-    const { applyUpdate } = await import("../lib/updater.js");
+    const { initDatabase } = await import("../lib/database.js");
+    await initDatabase(path.join(root, "db"));
+    const { applyUpdate, checkForUpdates } = await import("../lib/updater.js");
     const report = await applyUpdate({ ref: "" });
 
     assert.equal(report.status, "updated", `unexpected status: ${report.status}`);
@@ -94,6 +96,16 @@ test("applyUpdate overwrites files atomically (rename, not in-place truncate)", 
     // No stray temp files left behind.
     const leftovers = fs.readdirSync(path.dirname(pluginPath)).filter((f) => f.includes("vea-tmp"));
     assert.deepEqual(leftovers, []);
+
+    // A stale/incorrect local edit must not be hidden by the already-applied
+    // commit baseline; the next apply repairs it too.
+    fs.writeFileSync(pluginPath, "export const old = true;\n");
+    const drift = await checkForUpdates({ ref: "" });
+    assert.equal(drift.status, "drifted");
+    assert.deepEqual(drift.localDrift, ["plugins/demo.js"]);
+    const repaired = await applyUpdate({ ref: "" });
+    assert.equal(repaired.status, "updated");
+    assert.equal(fs.readFileSync(pluginPath, "utf8"), "export const old = false;\n");
   } finally {
     globalThis.fetch = undefined;
     process.chdir(previousCwd);
