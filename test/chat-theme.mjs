@@ -4,10 +4,13 @@ import { WebSocketServer } from "ws";
 import pino from "pino";
 import { hasBaileysChatThemePatch } from "../lib/baileys-chat-theme-patch.js";
 
-const { applyChatTheme, ensureChatThemeProtoPatched } = await import("../lib/chat-theme.js");
+const { applyChatTheme, ensureChatThemeProtoPatched, isValidPresetThemeId } = await import("../lib/chat-theme.js");
 const { decodeBinaryNode, initAuthCreds, makeWASocket, proto } = await import("@whiskeysockets/baileys");
 ensureChatThemeProtoPatched();
 assert.equal(hasBaileysChatThemePatch(), true);
+assert.equal(isValidPresetThemeId("Emerald"), true);
+assert.equal(isValidPresetThemeId("Emerald@Minimal"), true);
+assert.equal(isValidPresetThemeId("not-a-whatsapp-theme"), false);
 const bootstrap = fs.readFileSync("index.js", "utf8");
 assert.match(bootstrap, /import ["']\.\/lib\/baileys-chat-theme-patch\.js["'];/);
 assert.match(bootstrap, /await import\(["']\.\/index-runtime\.js["']\)/);
@@ -58,6 +61,10 @@ assert.equal(calls.length, 1);
 assert.equal(calls[0][1].protocolMessage.type, 34);
 assert.equal(calls[0][1].protocolMessage.chatThemeSetting.colorSchemeId, "Emerald@Minimal");
 assert.deepEqual(calls[0][2], { additionalAttributes: { type: "media" } });
+await assert.rejects(
+  () => applyChatTheme(sock, "120@g.us", { themeId: "Unknown@Minimal" }),
+  /Preset tema tidak valid/,
+);
 
 /* Exercise Baileys' real relay path and inspect the emitted encrypted node. */
 const wss = new WebSocketServer({ port: 0 });
