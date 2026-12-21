@@ -33,6 +33,7 @@ import {
 import { getDatabase } from "../lib/database.js";
 import { professorRecord } from "../lib/professor.js";
 import { createScheduledMessageCache } from "../lib/scheduled-message-cache.js";
+import { hasCallManager } from "../lib/voip.js";
 
 /* ─────────────────────────────── state ─────────────────────────────── */
 
@@ -817,7 +818,9 @@ export async function startConnection(options = {}) {
           if (call.status !== "offer") continue;
           logger.warn(`rejecting call from ${call.from}`);
           try {
-            await sock.rejectCall(call.id, call.from);
+            /* With a baileys-voip manager active, its incoming handler owns
+               the decline (engine ack); sock.rejectCall would double-send. */
+            if (!hasCallManager(sock)) await sock.rejectCall(call.id, call.from);
             await sendFeedbackTo(sock, call.from, config.messages?.rejectCall || "🚫 Please don't call the bot.");
             if (config.features?.blockIfCall) {
               let target = call.from;

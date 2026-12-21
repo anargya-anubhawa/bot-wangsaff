@@ -16,6 +16,11 @@ const { handler, config } = await import("../plugins/tools/call.js");
 
 assert.equal(config.name, "call");
 assert.ok(config.alias.includes("media") && config.alias.includes("savemedia"));
+assert.equal(config.helpOnEmpty, true);
+assert.ok(config.parameters.some((p) => p.name === "hangup"));
+assert.ok(config.parameters.some((p) => p.name === "schedule"));
+assert.ok(config.examples.some((e) => e.includes("schedule")));
+assert.ok(config.examples.some((e) => e.includes("hangup")));
 
 // Library: audio first (alphabetical), then video; ids are positions.
 const entries = listMedia(dirs);
@@ -71,10 +76,14 @@ function setup(extra = {}) {
   assert.equal(sent[0][1].mimetype, "audio/mpeg");
 }
 
-// .call <number> <mediaId>: link card + media to the target number
+const voipOff = async () => {
+  throw new Error("voip stub: unavailable");
+};
+
+// .call <number> <mediaId>: real-call unavailable -> link card + media fallback
 {
   const { sent, replies, sock, m } = setup({ m: { isOwner: true } });
-  await handler({ ...m, command: "call", args: ["085123456789", "1"], text: "085123456789 1" }, { sock, mediaDirs: dirs });
+  await handler({ ...m, command: "call", args: ["085123456789", "1"], text: "085123456789 1" }, { sock, mediaDirs: dirs, placeRealCall: voipOff });
   assert.equal(sent[0][0], "6285123456789@s.whatsapp.net");
   assert.match(sent[0][1].text, /call\.example\/audio/);
   assert.equal(sent[1][0], "6285123456789@s.whatsapp.net");
@@ -85,7 +94,7 @@ function setup(extra = {}) {
 // .call <groupJid> video: video link, no media
 {
   const { sent, sock, m } = setup({ m: { isAdmin: true } });
-  await handler({ ...m, command: "call", args: ["120363000001@g.us", "video"], text: "120363000001@g.us video" }, { sock, mediaDirs: dirs });
+  await handler({ ...m, command: "call", args: ["120363000001@g.us", "video"], text: "120363000001@g.us video" }, { sock, mediaDirs: dirs, placeRealCall: voipOff });
   assert.equal(sent[0][0], "120363000001@g.us");
   assert.match(sent[0][1].text, /call\.example\/video/);
   assert.equal(sent.length, 1);
@@ -172,6 +181,26 @@ function setup(extra = {}) {
   );
   assert.match(reply, /HH:MM/);
   assert.deepEqual(Object.keys(data.callSchedules), []);
+}
+
+// Real call placed via (stubbed) baileys-voip: no link/media message is sent
+{
+  const { sent, replies, sock, m } = setup({ m: { isOwner: true } });
+  const placed = [];
+  const fakePlace = async (s, opts) => (placed.push(opts), { call: { id: "call-stub-1", status: "offering" }, record: {} });
+  await handler(
+    { ...m, command: "call", args: ["085123456789", "audio", "1"], text: "085123456789 audio 1" },
+    { sock, mediaDirs: dirs, placeRealCall: fakePlace },
+  );
+  assert.equal(placed[0].targetJid, "6285123456789@s.whatsapp.net");
+  assert.equal(placed[0].mode, "audio");
+  assert.equal(placed[0].entry.title, "high and dry");
+  assert.equal(sent.length, 0, "a real call sends no chat media");
+  assert.match(replies[0], /Memanggil/);
+  assert.match(replies[0], /hangup/);
+
+  await handler({ ...m, command: "call", args: ["active"], text: "active" }, { sock, mediaDirs: dirs, placeRealCall: fakePlace });
+  assert.match(replies.at(-1), /Tidak ada panggilan aktif|Panggilan Aktif/);
 }
 
 console.log("call media: passed");

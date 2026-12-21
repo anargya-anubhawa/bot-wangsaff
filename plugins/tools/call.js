@@ -1,16 +1,19 @@
 /**
  * VEA — `.call` / `.media` / `.savemedia`
  *
- * Baileys (MD) cannot place a native WhatsApp voice/video call — there is no
- * call-offer transport. What it can do is `createCallLink()`, so `.call`
- * sends the target a joinable WhatsApp call link, optionally followed by a
- * library media file (audio note / video) from `assets/audio|video`.
+ * Real calls go through `baileys-voip` (Baileys 7.2+ calling stack):
+ * `lib/voip.js` places a genuine 1:1/group voice or video call and plays a
+ * library file into it. When the voip package is unavailable, `.call` falls
+ * back to sending a joinable WhatsApp call-link + the media as a message.
  *
  *   .call media                      → list library media
- *   .call <nomor|jid|grup|alias>     → kirim call link (audio)
- *   .call <target> video             → call link video
- *   .call <target> 1                 → call link + media id 1
- *   .call <target> video <nama>      → call link video + media by name
+ *   .call <nomor|jid|grup|alias>     → telepon asli (audio)
+ *   .call <target> video             → telepon asli (video)
+ *   .call <target> 1                 → telepon + putar media id 1 di panggilan
+ *   .call <target> video <nama>      → video call + putar media by name
+ *   .call hangup [id|target]         → akhiri panggilan aktif
+ *   .call active                     → daftar panggilan aktif
+ *   .call schedule ...               → jadwalkan panggilan (lihat di bawah)
  *   .media list | .media <id|nama>   → list / putar media di chat ini
  *   .savemedia <nama> (balas audio/video) → simpan ke assets/
  */
@@ -32,13 +35,38 @@ import {
   isValidOnceDate,
   WEEKDAYS,
 } from "../../lib/call-scheduler.js";
+import { placeRealCall as placeRealCallLib, listActiveCalls, hangupCall } from "../../lib/voip.js";
 
 const pluginConfig = {
   name: "call",
   alias: ["media", "savemedia"],
   category: "tools",
-  description: "Kirim call link WhatsApp + media library (assets/audio|video)",
-  usage: ".call <nomor|grup|alias> [audio|video] [mediaId]  /  .call media  /  .media [list|<id>]  /  .savemedia <nama>",
+  description:
+    "Telepon WhatsApp asli (audio/video via baileys-voip) + putar media library (assets/audio|video); otomatis fallback ke call-link bila voip tidak tersedia",
+  usage:
+    ".call <nomor|grup|alias> [audio|video] [mediaId]  |  .call media|active|hangup|schedule …  |  .media [list|<id>]  |  .savemedia <nama>",
+  examples: [
+    ".call 085123456789 audio 1",
+    ".call grupvideo video creep",
+    ".call media",
+    ".call hangup",
+    ".call active",
+    ".call schedule 085123456789 08:00 daily audio 1",
+    ".media list",
+    ".media 1",
+    ".savemedia lagu baru",
+  ],
+  parameters: [
+    { name: "media", description: "Daftar media library: .call media" },
+    { name: "hangup", description: "Akhiri panggilan aktif: .call hangup [id|target]" },
+    { name: "active", description: "Daftar panggilan yang sedang berlangsung" },
+    { name: "schedule", description: "Jadwalkan panggilan: schedule <target> <HH:MM> <daily|weekly <hari>|once <dd.mm.yyyy>> [audio|video] [media]" },
+    { name: "<target>", description: "Nomor (08…/628…), JID grup, atau alias grup terdaftar" },
+    { name: "audio|video", description: "Jenis panggilan (default audio)" },
+    { name: "<mediaId>", description: "ID/nama media dari .call media untuk diputar di panggilan (opsional)" },
+    { name: "list (del)", description: "Untuk .call schedule: list jadwal / del <id>" },
+  ],
+  helpOnEmpty: true,
   permission: "all",
   cooldown: 3,
   isEnabled: true,
@@ -66,7 +94,8 @@ function usage(m) {
   return m.reply(
     `📞 *Call / Media*\n\n` +
       `• \.call media — daftar media\n` +
-      `• \.call <nomor|grup|alias> [audio|video] [id media]\n` +
+      `• \.call <nomor|grup|alias> [audio|video] [id media] — telepon asli\n` +
+      `• \.call hangup [id|target] / \.call active — akhiri / daftar panggilan\n` +
       `• \.call schedule <target> <HH:MM> <daily|weekly <hari>|once <dd.mm.yyyy>> [audio|video] [id media]\n` +
       `• \.call schedule list / \.call schedule del <id>\n` +
       `• \.media list / \.media <id|nama> — putar di chat ini\n` +
@@ -117,7 +146,8 @@ function scheduleUsage(m) {
   );
 }
 
-async function handler(m, { sock, db: ctxDb, mediaDirs }) {
+async function handler(m, { sock, db: ctxDb, mediaDirs, placeRealCall: placeOverride }) {
+  const placeRealCall = placeOverride || placeRealCallLib;
   const command = String(m.command || "call").toLowerCase();
   const override = mediaDirs || {};
   const args = m.args || [];
@@ -179,6 +209,33 @@ async function handler(m, { sock, db: ctxDb, mediaDirs }) {
   const first = String(args[0] || "").toLowerCase();
   if (!args.length || first === "media" || first === "list" || first === "ls") {
     return args.length ? m.reply(listText(override)) : usage(m);
+  }
+
+  /* ── .call active / hangup ── */
+  if (first === "active" || first === "calls") {
+    const actives = listActiveCalls();
+    if (!actives.length) return m.reply("📞 Tidak ada panggilan aktif.");
+    const lines = actives.map(
+      (c) => `• \`${c.id}\` [${c.mode}] → ${c.targetJid} (${c.status})${c.title ? ` media: ${c.title}` : ""}`,
+    );
+    return m.reply(`📞 *Panggilan Aktif*\n\n${lines.join("\n")}`);
+  }
+  if (first === "hangup" || first === "end" || first === "stop") {
+    if (!privileged(m)) return m.reply("❌ Khusus owner/admin grup.");
+    const arg = args[1] ? resolveCallTarget(args[1]) || args[1] : null;
+    let done = false;
+    if (arg) {
+      done = await hangupCall(arg);
+    } else {
+      const actives = listActiveCalls();
+      if (actives.length === 1) done = await hangupCall(actives[0].id);
+      else if (actives.length > 1) {
+        return m.reply(
+          `📞 Ada ${actives.length} panggilan aktif. Sebutkan id/target:\n${actives.map((c) => `• \`${c.id}\` → ${c.targetJid}`).join("\n")}`,
+        );
+      }
+    }
+    return m.reply(done ? "✅ Panggilan diakhiri." : "❌ Panggilan aktif tidak ditemukan.");
   }
 
   /* ── .call schedule ── */
@@ -308,10 +365,29 @@ async function handler(m, { sock, db: ctxDb, mediaDirs }) {
     );
   }
 
-  const { link } = await sendCallDelivery(sock, { targetJid: target, mode, entry });
+  /* Real WA call first (baileys-voip); fall back to the call-link card +
+     media message when the voip stack is unavailable on this deployment. */
+  let placed = null;
+  let placeError = null;
+  try {
+    placed = await placeRealCall(sock, { targetJid: target, mode, entry });
+  } catch (error) {
+    placeError = error;
+  }
+  if (placed) {
+    const { call, record } = placed;
+    return m.reply(
+      `📞 *Memanggil* ${target} (${mode})…\n` +
+        `Status: ${call.status} · ID: \`${call.id}\`` +
+        (entry ? `\n🎵 Media #${entry.id}: ${entry.title}` : "") +
+        `\n\n> Akhiri: \`.call hangup ${call.id}\``,
+    );
+  }
 
+  const { link } = await sendCallDelivery(sock, { targetJid: target, mode, entry });
   return m.reply(
-    `✅ Panggilan ${mode} ke ${target} terkirim` +
+    `⚠️ VoIP asli tidak tersedia (${placeError?.message || "tidak diketahui"}) — fallback ke call-link.\n` +
+      `✅ Panggilan ${mode} ke ${target} terkirim` +
       (link ? `.\nLink: ${link}` : " (link tidak tersedia dari server).") +
       (entry ? `\nMedia #${entry.id}: ${entry.title}` : ""),
   );
