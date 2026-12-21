@@ -399,12 +399,11 @@ await test("silent: a disabled command is silenced too", async () => {
   }
 });
 
-await test("silent-on: .ping output is summarised as reactions, not text", async () => {
+await test("silent-on: informational output (.ping) is still delivered as text", async () => {
   setSwitch({ silent: true, onDisabled: "silent" });
   const { sock, sent } = makeSock();
   await messageHandler(rawMsg(".ping"), sock);
-  assert.equal(textsOf(sent).length, 0, `got: ${JSON.stringify(textsOf(sent))}`);
-  assert.deepEqual(reactionsOf(sent), ["🟡"]);
+  assert.ok(textsOf(sent).some((t) => t.includes("PONG")), `got: ${JSON.stringify(textsOf(sent))} reactions: ${JSON.stringify(reactionsOf(sent))}`);
 });
 
 await test("silent: a command error still reports (genericError is functional)", async () => {
