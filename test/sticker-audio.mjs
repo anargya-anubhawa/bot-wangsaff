@@ -290,11 +290,9 @@ check("decoding a plain sticker does not invent an audio field", () => {
   assert.equal(stickerAudioMessage(inbound), null);
 });
 
-check("the proto declares no audioMessage field (why the patch is needed)", () => {
-  /* If a future Baileys adds field 26 natively, this test tells us the patch
-     can be simplified — it is documentation of the assumption, not a guard. */
+check("the proto keeps audioMessage available after the compatibility patch", () => {
   const built = proto.Message.StickerMessage.create({ url: "s", audioMessage: { url: "a" } });
-  assert.ok(Object.keys(built).includes("audioMessage"), "create() keeps unknown keys");
+  assert.ok(Object.keys(built).includes("audioMessage"), "audioMessage must remain usable");
 });
 
 check("embedded-audio extractor ignores a normal animated webp", () => {

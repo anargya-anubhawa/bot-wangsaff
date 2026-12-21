@@ -20,7 +20,7 @@
     "@hapi/boom": "^10.0.1",
     "@napi-rs/canvas": "^1.0.9",
     "@tensorflow/tfjs": "^4.20.0",
-    "@whiskeysockets/baileys": "^7.0.0-rc14",
+    "@whiskeysockets/baileys": "7.2.4",
     "@xmpp/client": "^0.13.1",
     "audio-decode": "^2.2.3",
     "axios": "^1.20.0",

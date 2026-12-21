@@ -20,8 +20,8 @@ const sendSource = fs.readFileSync(
   "node_modules/@whiskeysockets/baileys/lib/Socket/messages-send.js",
   "utf8",
 );
-assert.match(sendSource, /const isChatTheme = message\.protocolMessage\?\.type === proto\.Message\.ProtocolMessage\.Type\.CHAT_THEME_SETTING/);
-assert.match(sendSource, /isChatTheme \? 'chat_theme' : getMediaType\(message\)/);
+assert.match(sendSource, /const isChatTheme = message\.protocolMessage\?\.type === (?:proto\.Message\.ProtocolMessage\.Type\.CHAT_THEME_SETTING|34)/);
+assert.match(sendSource, /(?:isChatTheme \? 'chat_theme' : getMediaType\(message\)|if \(isChatTheme\) return 'chat_theme';)/);
 assert.match(sendSource, /extraAttrs\['mediatype'\] = mediaType/);
 assert.match(sendSource, /attrs: \{ v: '2', type, \.\.\.\(extraAttrs \|\| \{\}\) \}/);
 assert.match(sendSource, /attrs: \{ v: '2', type: 'skmsg', \.\.\.extraAttrs \}/);
@@ -45,13 +45,13 @@ const solid = proto.Message.encode({
     type: 34,
     chatThemeSetting: {
       settingTimestampMs: 1700000000000,
-      solidColor: { colorLight: "#00A884", colorDark: "#005C4B", isDoodleEnabled: true },
+      solidColor: { backgroundLightArgb: 0xff00a884, backgroundDarkArgb: 0xff005c4b, isDoodleEnabled: true },
     },
   },
 }).finish();
 assert.equal(
   Buffer.from(solid).toString("hex"),
-  "62221022f2011d0880d095ffbc315a140a07233030413838341207233030354334421801",
+  "621a1022f201150880d095ffbc315a0c0d84a800ff154b5c00ff1801",
 );
 
 const calls = [];
@@ -61,6 +61,12 @@ assert.equal(calls.length, 1);
 assert.equal(calls[0][1].protocolMessage.type, 34);
 assert.equal(calls[0][1].protocolMessage.chatThemeSetting.colorSchemeId, "Emerald@Minimal");
 assert.deepEqual(calls[0][2], { additionalAttributes: { type: "media" } });
+await applyChatTheme(sock, "120@g.us", { color: "#00A884", darkColor: "#005C4B", doodle: true });
+assert.deepEqual(calls[1][1].protocolMessage.chatThemeSetting.solidColor, {
+  backgroundLightArgb: 0xff00a884,
+  backgroundDarkArgb: 0xff005c4b,
+  isDoodleEnabled: true,
+});
 await assert.rejects(
   () => applyChatTheme(sock, "120@g.us", { themeId: "Unknown@Minimal" }),
   /Preset tema tidak valid/,
