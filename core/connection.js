@@ -32,6 +32,7 @@ import {
 } from "../lib/lid.js";
 import { getDatabase } from "../lib/database.js";
 import { professorRecord } from "../lib/professor.js";
+import { createScheduledMessageCache } from "../lib/scheduled-message-cache.js";
 
 /* ─────────────────────────────── state ─────────────────────────────── */
 
@@ -406,6 +407,8 @@ export async function startConnection(options = {}) {
     defaultQueryTimeoutMs: 60000,
     retryRequestDelayMs: 2000,
     maxMsgRetryCount: 5,
+    // Persist scheduled-message reveal state across restarts (Baileys 7.2).
+    scheduledMessageCache: createScheduledMessageCache(),
     shouldIgnoreJid: (jid) => (jid ? jid.includes("meta_ai") : false),
     getMessage: async (key) => {
       const stored = await store.loadMessage(key.remoteJid, key.id);
