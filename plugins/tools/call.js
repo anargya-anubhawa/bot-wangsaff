@@ -207,6 +207,9 @@ async function handler(m, { sock, db: ctxDb, mediaDirs, placeRealCall: placeOver
 
   /* ── .call ── */
   const first = String(args[0] || "").toLowerCase();
+  /* Explicit `now` keeps `.call now <target>` from treating `now` as a
+     phone/alias and accidentally entering the media fallback path. */
+  if (first === "now" || first === "sekarang") args.shift();
   if (!args.length || first === "media" || first === "list" || first === "ls") {
     return args.length ? m.reply(listText(override)) : usage(m);
   }

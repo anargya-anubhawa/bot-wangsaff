@@ -22,6 +22,8 @@ import {
   isConfigured,
   checkForUpdates,
   applyUpdate,
+  dependenciesChanged,
+  installDependencies,
   NOT_CONFIGURED_MESSAGE,
   MAX_COMMIT_DETAIL,
 } from "../../lib/updater.js";
@@ -137,7 +139,7 @@ function renderCheck(report, prefix) {
   return L.join("\n").trimEnd();
 }
 
-function renderApply(report, prefix) {
+function renderApply(report, prefix, installResult = null) {
   const L = [];
   L.push(`✅ *UPDATE SELESAI · VEA*`);
   L.push("");
@@ -147,6 +149,13 @@ function renderApply(report, prefix) {
   L.push(`┃ Ditulis: ${report.applied} file`);
   if (report.skipped?.length) L.push(`┃ Dilewati (dilindungi): ${report.skipped.length} file`);
   if (report.backupDir) L.push(`┃ Backup : \`${report.backupDir.replace(/\\/g, "/")}\``);
+  if (installResult) {
+    L.push(
+      installResult.ok
+        ? `┃ npm    : terinstall ✅`
+        : `┃ npm    : GAGAL ❌ — jalankan \`npm install\` manual sebelum restart`,
+    );
+  }
   L.push(`╰─⬣`);
   L.push("");
   L.push(`> ♻️ Restart bot untuk menerapkan perubahan.`);
@@ -179,7 +188,25 @@ async function doApply(m, ctx, ref) {
     await m.reply(renderUpToDate(report));
     return;
   }
-  await m.reply(renderApply(report, ctx.prefix || m.prefix || "."));
+
+  /* New/changed dependencies must be installed before the restart picks the
+     new code up — panels like Pterodactyl never run npm by hand. */
+  let installResult = null;
+  if (dependenciesChanged(report)) {
+    await m
+      .reply("📦 *package.json berubah* — menjalankan `npm install`… (bisa beberapa menit, jangan restart dulu)")
+      .catch(() => {});
+    installResult = await installDependencies();
+    await m
+      .reply(
+        installResult.ok
+          ? "✅ `npm install` selesai."
+          : `❌ \`npm install\` gagal:\n\`\`\`\n${installResult.output}\n\`\`\``,
+      )
+      .catch(() => {});
+  }
+
+  await m.reply(renderApply(report, ctx.prefix || m.prefix || ".", installResult));
   if (ctx.config?.update?.autoRestart) {
     await m.reply("♻️ _Auto-restart aktif — bot akan restart…_").catch(() => {});
     // Go through the normal restart path so the supervisor (built-in or
