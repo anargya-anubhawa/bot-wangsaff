@@ -7,13 +7,17 @@
  *   node update.js              → check, then apply if there is something new
  *   node update.js check        → report new commits only (no writes)
  *   node update.js dry          → show what WOULD be written, write nothing
- *   node update.js apply        → apply without asking for confirmation
+ *   node update.js apply        → apply (same as the default; no confirmation)
  *   node update.js <ref>        → apply from a specific branch/tag/commit
  *   node update.js check <ref>  → report against a specific ref
  *   node update.js help         → usage card
  *
+ * Updates NEVER prompt for confirmation — they apply straight away, so the
+ * script works unattended in panels that cannot send terminal input
+ * (e.g. Pterodactyl consoles). Use `check` / `dry` to preview first.
+ *
  * Options:
- *   --yes, -y      never prompt (for cron / CI)
+ *   --yes, -y      accepted for compatibility (updates never prompt anyway)
  *   --restart      ask the RUNNING bot to restart after a successful apply
  *   --no-restart   never restart, even with UPDATE_AUTO_RESTART=true
  *   --json         machine-readable output (implies --yes)
@@ -59,13 +63,13 @@ Penggunaan:
   node update.js                Periksa lalu terapkan update (default)
   node update.js check          Laporkan commit baru, tanpa menulis apa pun
   node update.js dry            Tampilkan file yang AKAN ditulis (dry run)
-  node update.js apply          Terapkan tanpa konfirmasi
+  node update.js apply          Terapkan update (langsung, tanpa konfirmasi)
   node update.js <ref>          Terapkan dari branch/tag/commit tertentu
   node update.js check <ref>    Periksa terhadap ref tertentu
   node update.js help           Tampilkan bantuan ini
 
 Opsi:
-  -y, --yes        Jangan bertanya (cocok untuk cron/CI)
+  -y, --yes        Tetap diterima; update memang tidak pernah bertanya konfirmasi
   --restart        Minta bot yang sedang berjalan untuk restart setelah update
   --no-restart     Jangan pernah restart (abaikan UPDATE_AUTO_RESTART)
   --json           Output JSON (otomatis --yes)
@@ -132,21 +136,8 @@ function firstLine(message) {
   return String(message || "").split("\n")[0].trim();
 }
 
-function ask(question) {
-  return new Promise((resolve) => {
-    if (!process.stdin.isTTY) return resolve(false);
-    process.stdout.write(`${question} [y/N] `);
-    process.stdin.setEncoding("utf8");
-    const onData = (chunk) => {
-      process.stdin.removeListener("data", onData);
-      process.stdin.pause();
-      const answer = String(chunk || "").trim().toLowerCase();
-      resolve(answer === "y" || answer === "ya" || answer === "yes");
-    };
-    process.stdin.resume();
-    process.stdin.once("data", onData);
-  });
-}
+/* No confirmation prompt: panels like Pterodactyl cannot send stdin, so a
+   [y/N] question would hang or auto-cancel. `check`/`dry` are the preview. */
 
 /* ───────────────────────────── reporting ───────────────────────────── */
 
@@ -355,14 +346,7 @@ async function main() {
     rule();
   }
 
-  if (!options.yes && !options.json) {
-    const ok = await ask("Terapkan update sekarang?");
-    if (!ok) {
-      out("Dibatalkan — tidak ada yang diubah.");
-      return 0;
-    }
-  }
-
+  /* Direct apply — no [y/N] prompt (Pterodactyl consoles cannot answer it). */
   const report = await applyUpdate({ ref: options.ref });
 
   if (options.json) {
