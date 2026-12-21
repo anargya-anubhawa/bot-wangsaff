@@ -117,4 +117,94 @@ function setup(extra = {}) {
   }
 }
 
+// Final-phase helpers: catalog, HD dual upload, unschedule, call link
+{
+  const calls = [];
+  const sock2 = {
+    sendMessage: async (...a) => (calls.push(a), { key: { id: `id${calls.length}` } }),
+    getCatalog: async ({ limit }) => (calls.push(["catalog", limit]), { products: [{ id: "p1", name: "Pulsa", price: 10000, currency: "IDR" }] }),
+    getCollections: async () => ({ collections: [{ id: "c1", name: "Promo", products: [{}] }] }),
+    unscheduleMessage: async (jid, key) => calls.push(["unschedule", jid, key]),
+    createCallLink: async (type) => (calls.push(["calllink", type]), "https://call.example/x"),
+  };
+  const base = { chat: "120@g.us", sender: "6281200000000@s.whatsapp.net", raw: {}, reply: async (t) => calls.push(["reply", t]) };
+
+  await handler({ ...base, command: "wacatalog", args: [], text: "" }, { sock: sock2 });
+  assert.match(calls.at(-1)[1], /Pulsa/);
+
+  await handler({ ...base, command: "wahdimage", args: ["https://e/hd.jpg", "caption"], text: "https://e/hd.jpg caption" }, { sock: sock2 });
+  const hdSend = calls.find((c) => c[1]?.association);
+  assert.equal(hdSend[1].association.type, "HD");
+  const regularIdx = calls.findIndex((c) => c[1]?.image && !c[1]?.association);
+  assert.equal(hdSend[1].association.parent.key.id, `id${regularIdx + 1}`);
+
+  await handler(
+    { ...base, isAdmin: true, command: "waunschedule", args: [], text: "", quoted: { key: { id: "sched1", remoteJid: "120@g.us" } } },
+    { sock: sock2 },
+  );
+  assert.equal(calls.find((c) => c[0] === "unschedule")[2].fromMe, true);
+
+  await handler({ ...base, isOwner: true, command: "wacalllink", args: ["audio"], text: "audio" }, { sock: sock2 });
+  assert.match(calls.at(-1)[1], /call\.example/);
+}
+
+// Poll / event result aggregation from the stored message
+{
+  const { createHash: ch } = await import("crypto");
+  const hash = ch("sha256").update("Ya").digest("hex");
+  const storedPoll = {
+    message: { pollCreationMessage: { name: "Setuju?", options: [{ optionName: "Ya" }, { optionName: "Tidak" }] } },
+    pollUpdates: [
+      { vote: { selectedOptions: [Buffer.from(hash, "hex")] }, pollUpdateMessageKey: { remoteJid: "120@g.us", participant: "628111@s.whatsapp.net", fromMe: false } },
+    ],
+  };
+  const sock3 = {
+    user: { id: "628999@s.whatsapp.net" },
+    store: { loadMessage: async () => storedPoll },
+    sendMessage: async () => ({}),
+  };
+  let replyText = "";
+  const m3 = {
+    chat: "120@g.us",
+    command: "wapollresult",
+    args: [],
+    text: "",
+    quoted: { id: "poll1", key: { id: "poll1", remoteJid: "120@g.us" } },
+    reply: async (t) => (replyText = t),
+  };
+  await handler(m3, { sock: sock3 });
+  assert.match(replyText, /Ya: 1/);
+  assert.match(replyText, /628111/);
+}
+
+// Group history from the recent-message cache
+{
+  const { rememberMessage } = await import("../lib/recent-messages.js");
+  const chat = "120363000001@g.us";
+  await rememberMessage(
+    {
+      chat,
+      id: "hist1",
+      body: "halo",
+      sender: "628111@s.whatsapp.net",
+      type: "conversation",
+      raw: { key: { remoteJid: chat, id: "hist1", participant: "628111@s.whatsapp.net" }, message: { conversation: "halo" }, messageTimestamp: 1700000000 },
+    },
+    {},
+  );
+  const calls = [];
+  const sock4 = {
+    groupMetadata: async () => ({ participants: [{ id: "628111@s.whatsapp.net" }] }),
+    sendGroupHistory: async (jid, receivers, messages) => (calls.push([jid, receivers, messages]), { sharedMessageKeys: [{ id: "hist1" }] }),
+    sendMessage: async () => ({}),
+  };
+  let replyText = "";
+  await handler(
+    { chat, isGroup: true, isAdmin: true, command: "waghistory", args: [], text: "", reply: async (t) => (replyText = t) },
+    { sock: sock4 },
+  );
+  assert.equal(calls[0][2].length, 1);
+  assert.match(replyText, /Riwayat dibagikan: 1/);
+}
+
 console.log("whatsapp native: passed");

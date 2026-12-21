@@ -322,7 +322,7 @@ await test(".silent with no argument shows the usage card", async () => {
   assert.ok(textsOf(sent).some((t) => /Usage:/.test(t)), `got: ${JSON.stringify(textsOf(sent))}`);
 });
 
-await test(".silent status reports the current level", async () => {
+await test(".silent status reports the current level even in silent-on", async () => {
   setSwitch({ silent: true });
   const { sock, sent } = makeSock();
   await messageHandler(rawMsg(".silent status", { sender: OWNER }), sock);
@@ -399,11 +399,12 @@ await test("silent: a disabled command is silenced too", async () => {
   }
 });
 
-await test("silent: functional command output still works (.ping)", async () => {
+await test("silent-on: .ping output is summarised as reactions, not text", async () => {
   setSwitch({ silent: true, onDisabled: "silent" });
   const { sock, sent } = makeSock();
   await messageHandler(rawMsg(".ping"), sock);
-  assert.ok(textsOf(sent).some((t) => t.includes("PONG")), `got: ${JSON.stringify(textsOf(sent))}`);
+  assert.equal(textsOf(sent).length, 0, `got: ${JSON.stringify(textsOf(sent))}`);
+  assert.deepEqual(reactionsOf(sent), ["🟡"]);
 });
 
 await test("silent: a command error still reports (genericError is functional)", async () => {

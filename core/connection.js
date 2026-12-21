@@ -211,6 +211,11 @@ const store = {
     ev.on("newsletter.update", (newsletters) => professorRecord("newsletter.update", { newsletters }));
     ev.on("newsletter.reaction", (event) => professorRecord("newsletter.reaction", event));
     ev.on("newsletter-participants.update", (event) => professorRecord("newsletter-participants.update", event));
+    ev.on("newsletter.view", (event) => professorRecord("newsletter.view", event));
+    ev.on("newsletter-settings.update", (event) => professorRecord("newsletter-settings.update", event));
+    ev.on("message-capping.update", (event) => professorRecord("message-capping.update", event));
+    ev.on("chats.lock", (event) => professorRecord("chats.lock", event));
+    ev.on("settings.update", (event) => professorRecord("settings.update", event));
   },
   async loadMessage(jid, id) {
     return this.messages.get(jid)?.get(id) || undefined;

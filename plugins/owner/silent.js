@@ -59,10 +59,10 @@ async function handler(m, { config }) {
   const prefix = m.prefix || config.command?.prefix || ".";
   const arg = (m.args[0] || "").toLowerCase();
 
-  if (!arg) return m.reply(helpText(prefix));
+  if (!arg) return m.reply(helpText(prefix), { keep: true });
 
   if (arg === "status") {
-    return m.reply(helpText(prefix));
+    return m.reply(helpText(prefix), { keep: true });
   }
 
   let level = null;
@@ -70,7 +70,7 @@ async function handler(m, { config }) {
   else if (ON_WORDS.includes(arg)) level = "on";
   else if (OFF_WORDS.includes(arg)) level = "off";
 
-  if (!level) return m.reply(helpText(prefix));
+  if (!level) return m.reply(helpText(prefix), { keep: true });
 
   /* already at this level? say so with the level's own minimalism */
   if (silentLevel() === level) {

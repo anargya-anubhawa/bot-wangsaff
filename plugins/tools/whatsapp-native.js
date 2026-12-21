@@ -1,8 +1,15 @@
 /** Native Baileys 7.2 message helpers: poll, event, channel metadata. */
 import { createHash } from "crypto";
+import { getAggregateResponsesInEventMessage, getAggregateVotesInPollMessage } from "@whiskeysockets/baileys";
+import { listRecentRawMessages } from "../../lib/recent-messages.js";
 const pluginConfig = {
   name: "poll",
-  alias: ["waevent", "channel", "waschedule", "waalbum", "wabiz", "waproduct", "wapollimg"],
+  alias: [
+    "waevent", "channel", "waschedule", "waalbum", "wabiz", "waproduct", "wapollimg",
+    "wacatalog", "wacollections", "waprodcreate", "waprodupdate", "waproddelete",
+    "wahdimage", "wahdvideo", "waunschedule", "waghistory", "wapollresult",
+    "waeventresult", "wacalllink",
+  ],
   category: "tools",
   description: "Poll, event, dan metadata channel native WhatsApp",
   usage: ".poll Nama | Opsi 1 | Opsi 2  / .waevent Nama | YYYY-MM-DD HH:mm",
@@ -26,8 +33,39 @@ function usage(m) {
       `• \.waproduct Judul | Harga | URLgambar | Deskripsi | IDR | URLproduk\n` +
       `• \.channel create Nama | Deskripsi (owner)\n` +
       `• \.channel rename|desc|subs|admins|delete <jid> ... (owner)\n` +
-      `• \.channel demote|owner <jid> <userJid> (owner)`,
+      `• \.channel demote|owner <jid> <userJid> (owner)\n` +
+      `• \.wacatalog [nomor] / \.wacollections [nomor]\n` +
+      `• \.waprodcreate Judul | Harga | IDR | Deskripsi | URLgambar\n` +
+      `• \.waprodupdate <id> | Judul | Harga | IDR | Deskripsi | URLgambar\n` +
+      `• \.waproddelete <id...>\n` +
+      `• \.wahdimage <url|balas gambar> [caption] / \.wahdvideo <url|balas video> [caption]\n` +
+      `• \.waunschedule (balas pesan terjadwal bot)\n` +
+      `• \.waghistory (admin grup: bagikan riwayat grup)\n` +
+      `• \.wapollresult / \.waeventresult (balas poll/event)\n` +
+      `• \.wacalllink audio|video`,
   );
+}
+
+function normalizeUserJid(v) {
+  const s = String(v || "").trim();
+  return /^\d+$/.test(s) ? `${s}@s.whatsapp.net` : s;
+}
+
+function numberList(jids, cap = 20) {
+  const nums = (jids || []).map((j) => String(j || "").split("@")[0]).filter(Boolean);
+  const shown = nums.slice(0, cap).join(", ");
+  return nums.length > cap ? `${shown}, +${nums.length - cap} lainnya` : shown;
+}
+
+async function storedQuoted(m, sock) {
+  const id = m.quoted?.id || m.quoted?.key?.id;
+  if (!id || typeof sock?.store?.loadMessage !== "function") return null;
+  for (const jid of [m.chat, m.quoted?.key?.remoteJid]) {
+    if (!jid) continue;
+    const stored = await sock.store.loadMessage(jid, id).catch(() => null);
+    if (stored) return stored;
+  }
+  return null;
 }
 
 async function handler(m, { sock }) {
@@ -173,6 +211,136 @@ async function handler(m, { sock }) {
         ...(url ? { url } : {}),
       },
     }, { quoted: m.raw });
+  }
+
+  if (command === "wacatalog" || command === "wacollections") {
+    const targetArg = (m.args || []).find((v) => /@(?:s\.whatsapp\.net|lid)$/.test(v) || /^\d{7,}$/.test(v));
+    const jid = targetArg ? normalizeUserJid(targetArg) : undefined;
+    if (command === "wacatalog") {
+      if (typeof sock.getCatalog !== "function") return m.reply("❌ API katalog tidak tersedia.");
+      const { products = [] } = await sock.getCatalog({ jid, limit: 20 });
+      if (!products.length) return m.reply("📦 Katalog kosong.");
+      return m.reply(
+        `📦 *Katalog*\n\n` +
+          products.map((p) => `• ${p.name} — ${p.price} ${p.currency} (#${p.id})`).join("\n"),
+      );
+    }
+    if (typeof sock.getCollections !== "function") return m.reply("❌ API katalog tidak tersedia.");
+    const { collections = [] } = await sock.getCollections(jid, 20);
+    if (!collections.length) return m.reply("📦 Belum ada koleksi.");
+    return m.reply(
+      `🗂️ *Koleksi Katalog*\n\n` +
+        collections.map((c) => `• ${c.name} (${c.products?.length || 0} produk)`).join("\n"),
+    );
+  }
+
+  if (command === "waprodcreate" || command === "waprodupdate" || command === "waproddelete") {
+    if (!m.isOwner) return m.reply("❌ Khusus owner bot (katalog bisnis bot).");
+    if (command === "waproddelete") {
+      const ids = (m.args || []).filter(Boolean);
+      if (!ids.length || typeof sock.productDelete !== "function") return usage(m);
+      const res = await sock.productDelete(ids);
+      return m.reply(`✅ Produk dihapus: ${res?.deleted ?? ids.length}`);
+    }
+    const isCreate = command === "waprodcreate";
+    // update form: ".waprodupdate <id> | Judul | Harga | IDR | Deskripsi | URLgambar"
+    let productId;
+    let fields = parts;
+    if (!isCreate) {
+      const first = String(parts[0] || "");
+      const sp = first.indexOf(" ");
+      productId = sp > 0 ? first.slice(0, sp) : "";
+      fields = [first.slice(sp + 1).trim(), ...parts.slice(1)];
+    }
+    const [name, priceText, currency = "IDR", desc = "", img] = fields;
+    const price = Number(priceText);
+    if (!name || !Number.isFinite(price) || price < 0 || !/^https?:\/\//i.test(img || "")) return usage(m);
+    const payload = { name, price, currency: currency || "IDR", description: desc, images: [{ url: img }] };
+    if (isCreate) {
+      const created = await sock.productCreate({ ...payload, originCountryCode: undefined });
+      return m.reply(`✅ Produk dibuat: ${created?.name || name} (#${created?.id || "-"})`);
+    }
+    if (!productId) return usage(m);
+    const updated = await sock.productUpdate(productId, payload);
+    return m.reply(`✅ Produk diperbarui: ${updated?.name || name}`);
+  }
+
+  if (command === "wahdimage" || command === "wahdvideo") {
+    const isImage = command === "wahdimage";
+    const url = (m.args || []).find((v) => /^https?:\/\//i.test(v));
+    const caption = (m.args || []).filter((v) => v !== url).join(" ").trim();
+    let source = url ? { url } : null;
+    if (!source) {
+      const quotedOk = isImage ? m.quoted?.isImage : m.quoted?.isVideo;
+      const selfOk = isImage ? m.isImage : m.isVideo;
+      try {
+        if (quotedOk && typeof m.quoted?.download === "function") source = await m.quoted.download();
+        else if (selfOk && typeof m.download === "function") source = await m.download();
+      } catch {
+        source = null;
+      }
+    }
+    if (!source) return m.reply(`❌ Berikan URL atau balas ${isImage ? "gambar" : "video"}.`);
+    const content = isImage ? { image: source, caption } : { video: source, caption };
+    const regular = await sock.sendMessage(m.chat, content, { quoted: m.raw });
+    await sock.sendMessage(m.chat, { ...content, association: { type: "HD", parent: regular } });
+    return m.reply(`✅ ${isImage ? "Gambar" : "Video"} HD terkirim.`);
+  }
+
+  if (command === "waunschedule") {
+    if (!m.isOwner && !m.isAdmin) return m.reply("❌ Hanya owner/admin grup.");
+    const key = m.quoted?.key;
+    if (!key?.id) return m.reply("❌ Balas pesan terjadwal yang dibuat bot.");
+    if (typeof sock.unscheduleMessage !== "function") return m.reply("❌ API unschedule tidak tersedia.");
+    await sock.unscheduleMessage(m.chat, { ...key, fromMe: true });
+    return m.reply("✅ Pesan terjadwal dibatalkan.");
+  }
+
+  if (command === "waghistory") {
+    if (!m.isGroup) return m.reply("❌ Hanya di grup.");
+    if (!m.isOwner && !m.isAdmin) return m.reply("❌ Hanya owner/admin grup.");
+    if (typeof sock.sendGroupHistory !== "function" || typeof sock.groupMetadata !== "function") {
+      return m.reply("❌ API group history tidak tersedia.");
+    }
+    const messages = listRecentRawMessages(m.chat, 100);
+    if (!messages.length) return m.reply("❌ Belum ada riwayat pesan yang tersimpan di sesi ini.");
+    const meta = await sock.groupMetadata(m.chat);
+    const receivers = (meta?.participants || []).map((p) => p.id || p.jid).filter(Boolean);
+    const result = await sock.sendGroupHistory(m.chat, receivers, messages, { limit: 100 });
+    return m.reply(`✅ Riwayat dibagikan: ${result?.sharedMessageKeys?.length ?? messages.length} pesan.`);
+  }
+
+  if (command === "wapollresult" || command === "waeventresult") {
+    const stored = await storedQuoted(m, sock);
+    if (!stored) return m.reply("❌ Pesan asli tidak ditemukan di store bot. Balas poll/event-nya langsung.");
+    const meId = sock.user?.id;
+    if (command === "wapollresult") {
+      const votes = getAggregateVotesInPollMessage({ message: stored.message, pollUpdates: stored.pollUpdates || [] }, meId);
+      const pollName =
+        stored.message?.pollCreationMessage?.name ||
+        stored.message?.pollCreationMessageV2?.name ||
+        stored.message?.pollCreationMessageV3?.name ||
+        stored.message?.pollCreationMessageV5?.name ||
+        stored.message?.pollCreationMessageV6?.name ||
+        "Poll";
+      const lines = votes.map((v) => `• ${v.name}: ${v.voters.length}${v.voters.length ? ` (${numberList(v.voters)})` : ""}`);
+      return m.reply(`📊 *${pollName}*\n\n${lines.join("\n")}`);
+    }
+    const responses = getAggregateResponsesInEventMessage({ eventResponses: stored.eventResponses || [] }, meId);
+    const lines = responses.map(
+      (r) => `• ${r.response}: ${r.responders.length}${r.responders.length ? ` (${numberList(r.responders)})` : ""}`,
+    );
+    return m.reply(`📅 *Respons Event*\n\n${lines.join("\n")}`);
+  }
+
+  if (command === "wacalllink") {
+    if (!m.isOwner && !m.isAdmin) return m.reply("❌ Hanya owner/admin grup.");
+    if (typeof sock.createCallLink !== "function") return m.reply("❌ API call link tidak tersedia.");
+    const type = ["audio", "video"].includes(String(m.args?.[0] || "").toLowerCase())
+      ? String(m.args[0]).toLowerCase()
+      : "video";
+    const link = await sock.createCallLink(type);
+    return m.reply(link ? `📞 Call link (${type}): ${link}` : "❌ Call link tidak berhasil dibuat.");
   }
 
   const channelAction = String((m.args || [])[0] || "").toLowerCase();
