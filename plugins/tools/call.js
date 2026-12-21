@@ -15,8 +15,23 @@
  *   .savemedia <nama> (balas audio/video) → simpan ke assets/
  */
 import fs from "fs";
-import { findMedia, listMedia, saveMediaBuffer, MAX_SAVED_MEDIA_BYTES } from "../../lib/call-media.js";
+import {
+  findMedia,
+  listMedia,
+  saveMediaBuffer,
+  sendCallDelivery,
+  MAX_SAVED_MEDIA_BYTES,
+} from "../../lib/call-media.js";
 import { resolveGroup } from "../../lib/group-registry.js";
+import { getDatabase } from "../../lib/database.js";
+import { getConfiguredTimezone } from "../../lib/settings.js";
+import {
+  loadCallSchedules,
+  saveCallSchedules,
+  isValidHHMM,
+  isValidOnceDate,
+  WEEKDAYS,
+} from "../../lib/call-scheduler.js";
 
 const pluginConfig = {
   name: "call",
@@ -52,6 +67,8 @@ function usage(m) {
     `📞 *Call / Media*\n\n` +
       `• \.call media — daftar media\n` +
       `• \.call <nomor|grup|alias> [audio|video] [id media]\n` +
+      `• \.call schedule <target> <HH:MM> <daily|weekly <hari>|once <dd.mm.yyyy>> [audio|video] [id media]\n` +
+      `• \.call schedule list / \.call schedule del <id>\n` +
       `• \.media list / \.media <id|nama> — putar di chat ini\n` +
       `• \.savemedia <nama> — balas audio/video untuk disimpan ke assets/`,
   );
@@ -87,7 +104,20 @@ async function sendEntry(sock, jid, entry, quoted) {
   return sock.sendMessage(jid, { audio: buffer, mimetype: entry.mimetype }, quoted ? { quoted } : undefined);
 }
 
-async function handler(m, { sock, mediaDirs }) {
+function scheduleUsage(m) {
+  const prefix = m.prefix || ".";
+  return m.reply(
+    `⏰ *Call Schedule*\n\n` +
+      `> \`${prefix}call schedule <target> <HH:MM> daily [audio|video] [id media]\`\n` +
+      `> \`${prefix}call schedule 085123456789 08:00 daily audio 1\`\n` +
+      `> \`${prefix}call schedule grupalias 19:30 weekly monday video creep\`\n` +
+      `> \`${prefix}call schedule 085123456789 21:00 once 25.12.2026 video 2\`\n\n` +
+      `> \`${prefix}call schedule list\` / \`${prefix}call schedule del <id>\`\n` +
+      `> Zona waktu: ${getConfiguredTimezone()}`,
+  );
+}
+
+async function handler(m, { sock, db: ctxDb, mediaDirs }) {
   const command = String(m.command || "call").toLowerCase();
   const override = mediaDirs || {};
   const args = m.args || [];
@@ -150,6 +180,109 @@ async function handler(m, { sock, mediaDirs }) {
   if (!args.length || first === "media" || first === "list" || first === "ls") {
     return args.length ? m.reply(listText(override)) : usage(m);
   }
+
+  /* ── .call schedule ── */
+  if (first === "schedule" || first === "jadwal") {
+    let db = ctxDb;
+    if (!db) {
+      try {
+        db = getDatabase();
+      } catch {
+        db = null;
+      }
+    }
+    if (!db) return m.reply("❌ Database belum siap.");
+    const schedules = loadCallSchedules(db);
+    const sub = String(args[1] || "").toLowerCase();
+
+    if (!sub || sub === "list" || sub === "ls") {
+      const mine = Object.values(schedules).filter((s) => m.isOwner || s.createdBy === m.sender);
+      if (!mine.length) {
+        return m.reply(`⏰ Belum ada call schedule.\n\n> Buat: \`.call schedule 085123456789 08:00 daily audio 1\``);
+      }
+      const lines = mine.map(
+        (s) =>
+          `• \`${s.id}\` → ${s.targetJid} jam ${s.sendTime} (${s.recurrence}${s.recurrenceValue ? ` ${s.recurrenceValue}` : ""}) [${s.mode}] media: ${s.mediaName || s.mediaQuery || "-"}${s.active ? "" : " (nonaktif)"}`,
+      );
+      return m.reply(`⏰ *Call Schedule Kamu*\n\n${lines.join("\n")}`);
+    }
+
+    if (sub === "del" || sub === "delete" || sub === "hapus") {
+      const id = args[2];
+      const found = schedules[id];
+      if (!found) return m.reply(`❌ Call schedule tidak ditemukan: "${id || ""}".`);
+      if (!m.isOwner && found.createdBy !== m.sender) return m.reply("❌ Ini call schedule milik orang lain.");
+      delete schedules[id];
+      saveCallSchedules(db, schedules);
+      return m.reply(`✅ Call schedule \`${id}\` dihapus.`);
+    }
+
+    if (!privileged(m)) return m.reply("❌ Khusus owner/admin grup untuk membuat call schedule.");
+    const [targetToken, sendTime, recurrenceRaw, ...restAll] = args.slice(1);
+    if (!targetToken || !sendTime || !recurrenceRaw) return scheduleUsage(m);
+    if (!isValidHHMM(sendTime)) return m.reply("❌ Format waktu harus HH:MM (24 jam), mis. `08:00`.");
+
+    const recurrence = String(recurrenceRaw).toLowerCase();
+    let recurrenceValue = null;
+    let rest = restAll;
+    if (recurrence === "weekly") {
+      recurrenceValue = String(restAll[0] || "").toLowerCase();
+      if (!WEEKDAYS.includes(recurrenceValue)) {
+        return m.reply(`❌ Sebutkan hari: ${WEEKDAYS.join(", ")}.`);
+      }
+      rest = restAll.slice(1);
+    } else if (recurrence === "once") {
+      recurrenceValue = restAll[0] || null;
+      if (!isValidOnceDate(recurrenceValue)) return m.reply("❌ Format tanggal harus `dd.mm.yyyy`, mis. `25.12.2026`.");
+      rest = restAll.slice(1);
+    } else if (recurrence !== "daily") {
+      return m.reply("❌ Recurrence tidak valid: pilih `daily`, `weekly <hari>`, atau `once <dd.mm.yyyy>`.");
+    }
+
+    let mode = "audio";
+    const mediaTokens = [];
+    for (const t of rest) {
+      const low = String(t).toLowerCase();
+      if (low === "video" || low === "vc" || low === "videocall") mode = "video";
+      else if (low === "audio" || low === "voice" || low === "voicecall") mode = "audio";
+      else mediaTokens.push(t);
+    }
+    const mediaQuery = mediaTokens.join(" ").trim();
+    const entry = mediaQuery ? findMedia(mediaQuery, override) : null;
+    if (mediaQuery && !entry) {
+      return m.reply(`❌ Media tidak ditemukan: "${mediaQuery}".\n\n${listText(override)}`);
+    }
+
+    const targetJid = resolveCallTarget(targetToken);
+    if (!targetJid) {
+      return m.reply(`❌ Target tidak dikenali: "${targetToken}". Gunakan nomor, JID grup, atau alias grup terdaftar.`);
+    }
+
+    const id = `call_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+    schedules[id] = {
+      id,
+      targetToken,
+      targetJid,
+      mode,
+      mediaQuery: mediaQuery || null,
+      mediaName: entry?.name || null,
+      sendTime,
+      recurrence,
+      recurrenceValue,
+      active: true,
+      createdBy: m.sender || null,
+      createdAt: new Date().toISOString(),
+      lastFiredAt: null,
+    };
+    saveCallSchedules(db, schedules);
+    return m.reply(
+      `✅ *Call schedule dibuat.*\n\n` +
+        `> ID: \`${id}\`\n> Target: ${targetJid}\n> Waktu: ${sendTime} (${recurrence}${recurrenceValue ? ` ${recurrenceValue}` : ""}, ${getConfiguredTimezone()})\n` +
+        `> Mode: ${mode}\n> Media: ${entry ? `#${entry.id} ${entry.title}` : "-"}\n\n` +
+        `> Hapus: \`.call schedule del ${id}\``,
+    );
+  }
+
   if (!privileged(m)) return m.reply("❌ Khusus owner/admin grup untuk memanggil target lain.");
 
   const targetToken = args[0];
@@ -175,23 +308,7 @@ async function handler(m, { sock, mediaDirs }) {
     );
   }
 
-  let link = null;
-  if (typeof sock.createCallLink === "function") {
-    try {
-      link = await sock.createCallLink(mode);
-    } catch {
-      link = null;
-    }
-  }
-
-  if (link) {
-    const card =
-      `📞 *Panggilan WhatsApp ${mode === "video" ? "Video" : "Audio"}*\n\n` +
-      `Ketuk untuk bergabung:\n${link}` +
-      (entry ? `\n\n🎵 Media: ${entry.title}` : "");
-    await sock.sendMessage(target, { text: card });
-  }
-  if (entry) await sendEntry(sock, target, entry, null);
+  const { link } = await sendCallDelivery(sock, { targetJid: target, mode, entry });
 
   return m.reply(
     `✅ Panggilan ${mode} ke ${target} terkirim` +

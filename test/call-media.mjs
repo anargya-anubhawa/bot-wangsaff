@@ -112,4 +112,66 @@ function setup(extra = {}) {
   assert.ok(fs.existsSync(path.join(dirs.audio, "my-voice.opus")));
 }
 
+// .call schedule: create / list / delete + scheduler firing
+{
+  const { checkCallSchedules } = await import("../lib/call-scheduler.js");
+  const { getCurrentTimeParts } = await import("../lib/settings.js");
+
+  const data = {};
+  const fakeDb = {
+    setting(k, v) {
+      if (v === undefined) return data[k];
+      data[k] = v;
+      return v;
+    },
+  };
+  const sent = [];
+  const sockS = {
+    sendMessage: async (...a) => (sent.push(a), { key: { id: "x" } }),
+    createCallLink: async (type) => `https://call.example/${type}`,
+  };
+  const owner = { chat: "62812000@s.whatsapp.net", sender: "6281200000000@s.whatsapp.net", raw: {}, isOwner: true };
+  let reply = "";
+  const mS = { ...owner, command: "call", reply: async (t) => (reply = t) };
+
+  await handler(
+    { ...mS, args: ["schedule", "085123456789", "08:00", "daily", "audio", "1"], text: "schedule 085123456789 08:00 daily audio 1" },
+    { sock: sockS, db: fakeDb, mediaDirs: dirs },
+  );
+  assert.match(reply, /Call schedule dibuat/);
+  const createdId = reply.match(/call_[a-z0-9_]+/)[0];
+  const stored = data.callSchedules[createdId];
+  assert.equal(stored.targetJid, "6285123456789@s.whatsapp.net");
+  assert.equal(stored.mode, "audio");
+  assert.equal(stored.mediaName, "high and dry.mp3");
+  assert.equal(stored.sendTime, "08:00");
+  assert.equal(stored.recurrence, "daily");
+
+  await handler({ ...mS, args: ["schedule", "list"], text: "schedule list" }, { sock: sockS, db: fakeDb, mediaDirs: dirs });
+  assert.match(reply, new RegExp(createdId));
+
+  // Fire it now by moving its time to the current minute.
+  const { hhmm } = getCurrentTimeParts();
+  stored.sendTime = hhmm;
+  const fired = await checkCallSchedules(sockS, { db: fakeDb, mediaDirs: dirs });
+  assert.deepEqual(fired, [createdId]);
+  assert.equal(sent[0][0], "6285123456789@s.whatsapp.net");
+  assert.match(sent[0][1].text, /call\.example\/audio/);
+  assert.equal(sent[1][1].audio.toString(), "ID3FAKE");
+  // Same-day re-run must not fire twice.
+  assert.deepEqual(await checkCallSchedules(sockS, { db: fakeDb, mediaDirs: dirs }), []);
+
+  await handler({ ...mS, args: ["schedule", "del", createdId], text: `schedule del ${createdId}` }, { sock: sockS, db: fakeDb, mediaDirs: dirs });
+  assert.match(reply, /dihapus/);
+  assert.equal(data.callSchedules[createdId], undefined);
+
+  // Bad time / recurrence are rejected before saving anything.
+  await handler(
+    { ...mS, args: ["schedule", "085123456789", "25:99", "daily"], text: "schedule 085123456789 25:99 daily" },
+    { sock: sockS, db: fakeDb, mediaDirs: dirs },
+  );
+  assert.match(reply, /HH:MM/);
+  assert.deepEqual(Object.keys(data.callSchedules), []);
+}
+
 console.log("call media: passed");
