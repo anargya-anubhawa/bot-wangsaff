@@ -150,7 +150,7 @@ async function handler(m, { sock, db: ctxDb, mediaDirs, placeRealCall: placeOver
   const placeRealCall = placeOverride || placeRealCallLib;
   const command = String(m.command || "call").toLowerCase();
   const override = mediaDirs || {};
-  const args = m.args || [];
+  const args = Array.isArray(m.args) ? [...m.args] : [];
 
   /* ── .media ── */
   if (command === "media") {
@@ -206,10 +206,12 @@ async function handler(m, { sock, db: ctxDb, mediaDirs, placeRealCall: placeOver
   }
 
   /* ── .call ── */
-  const first = String(args[0] || "").toLowerCase();
-  /* Explicit `now` keeps `.call now <target>` from treating `now` as a
-     phone/alias and accidentally entering the media fallback path. */
-  if (first === "now" || first === "sekarang") args.shift();
+  let first = String(args[0] || "").toLowerCase();
+  /* Explicit `now` is an alias for the direct-call path, never a schedule. */
+  if (first === "now" || first === "sekarang") {
+    args.shift();
+    first = String(args[0] || "").toLowerCase();
+  }
   if (!args.length || first === "media" || first === "list" || first === "ls") {
     return args.length ? m.reply(listText(override)) : usage(m);
   }
@@ -387,12 +389,14 @@ async function handler(m, { sock, db: ctxDb, mediaDirs, placeRealCall: placeOver
     );
   }
 
-  const { link } = await sendCallDelivery(sock, { targetJid: target, mode, entry });
+  /* Never send the library file alone: that falsely looks like `.call` worked
+     while no WhatsApp call exists. The scheduler keeps its own link fallback. */
+  const { link } = await sendCallDelivery(sock, { targetJid: target, mode });
   return m.reply(
-    `⚠️ VoIP asli tidak tersedia (${placeError?.message || "tidak diketahui"}) — fallback ke call-link.\n` +
+    `⚠️ VoIP asli tidak tersedia (${placeError?.message || "tidak diketahui"}).\n` +
       `✅ Panggilan ${mode} ke ${target} terkirim` +
       (link ? `.\nLink: ${link}` : " (link tidak tersedia dari server).") +
-      (entry ? `\nMedia #${entry.id}: ${entry.title}` : ""),
+      (entry ? `\nMedia tidak diputar karena panggilan asli gagal: ${entry.title}` : ""),
   );
 }
 

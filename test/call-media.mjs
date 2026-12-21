@@ -13,6 +13,16 @@ fs.writeFileSync(path.join(dirs.video, "intro.mp4"), Buffer.from("MP4FAKE"));
 
 const { listMedia, findMedia, saveMediaBuffer, sanitizeMediaName } = await import("../lib/call-media.js");
 const { handler, config } = await import("../plugins/tools/call.js");
+const { parseCommand } = await import("../lib/serialize.js");
+
+assert.deepEqual(parseCommand(".call 085123456789"), {
+  isCommand: true,
+  command: "call",
+  prefix: ".",
+  args: ["085123456789"],
+  text: "085123456789",
+  fullArgs: "085123456789",
+});
 
 assert.equal(config.name, "call");
 assert.ok(config.alias.includes("media") && config.alias.includes("savemedia"));
@@ -86,8 +96,7 @@ const voipOff = async () => {
   await handler({ ...m, command: "call", args: ["085123456789", "1"], text: "085123456789 1" }, { sock, mediaDirs: dirs, placeRealCall: voipOff });
   assert.equal(sent[0][0], "6285123456789@s.whatsapp.net");
   assert.match(sent[0][1].text, /call\.example\/audio/);
-  assert.equal(sent[1][0], "6285123456789@s.whatsapp.net");
-  assert.equal(sent[1][1].audio.toString(), "ID3FAKE");
+  assert.equal(sent.length, 1, "a failed direct call must not send music alone");
   assert.match(replies[0], /Media #1|high and dry/);
 }
 
@@ -181,6 +190,26 @@ const voipOff = async () => {
   );
   assert.match(reply, /HH:MM/);
   assert.deepEqual(Object.keys(data.callSchedules), []);
+}
+
+// `.call now <number>` is still direct-call syntax and never creates a schedule.
+{
+  const { sent, replies, sock, m } = setup({ m: { isOwner: true } });
+  const data = {};
+  const fakeDb = { setting(k, v) { if (v === undefined) return data[k]; data[k] = v; return v; } };
+  const placed = [];
+  const fakePlace = async (_sock, opts) => {
+    placed.push(opts);
+    return { call: { id: "call-now", status: "offering" }, record: {} };
+  };
+  await handler(
+    { ...m, command: "call", args: ["now", "085123456789"], text: "now 085123456789" },
+    { sock, db: fakeDb, mediaDirs: dirs, placeRealCall: fakePlace },
+  );
+  assert.equal(placed[0].targetJid, "6285123456789@s.whatsapp.net");
+  assert.equal(data.callSchedules, undefined);
+  assert.equal(sent.length, 0);
+  assert.match(replies[0], /Memanggil/);
 }
 
 // Real call placed via (stubbed) baileys-voip: no link/media message is sent
